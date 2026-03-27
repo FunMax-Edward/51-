@@ -1,0 +1,177 @@
+% !TeX program = xelatex
+\documentclass[12pt]{ctexart}
+
+% 版面与中文设置
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{xeCJK}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{background}
+\usepackage{setspace}
+
+% 行距
+\onehalfspacing
+
+% 页眉页脚
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{简易计算器实验报告}
+\rhead{}
+\cfoot{\thepage}
+
+% 图片路径
+\graphicspath{{../image/}}
+
+% 全页居中水印（河南大学 logo）
+\backgroundsetup{
+  scale=0.6,
+  opacity=0.08,
+  angle=0,
+  contents={\includegraphics[width=0.5\paperwidth]{henan.png}},
+  placement=center
+}
+
+% 标题格式
+\titleformat{\section}{\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+
+% 封面信息
+\newcommand{\StudentName}{}
+\newcommand{\StudentID}{}
+\newcommand{\College}{}
+\newcommand{\Advisor}{高伟}
+\newcommand{\University}{河南大学}
+\newcommand{\ProjectTitle}{简易计算器（Proteus + Keil）设计与实现}
+
+\begin{document}
+% 封面（自定义设计）
+\BgThispage
+\begin{titlepage}
+  \thispagestyle{empty}
+  \vspace*{1cm}
+  \begin{center}
+    {\fontsize{24pt}{28pt}\selectfont \University}\\[0.6cm]
+    {\fontsize{18pt}{22pt}\selectfont 单片机课程实验报告}\\[1.8cm]
+    \includegraphics[width=0.30\textwidth]{henan.png}\\[1.2cm]
+    {\fontsize{22pt}{26pt}\selectfont \textbf{\ProjectTitle}}\\[1.6cm]
+    \begin{tabular}{>{\raggedleft}p{3.5cm} p{9cm}}
+      学生姓名： & \StudentName \\
+      学号： & \StudentID \\
+      学院： & \College \\
+      指导老师： & \Advisor \\
+      实验平台： & Keil \& Proteus \\
+      日期： & \today \\
+    \end{tabular}
+  \end{center}
+  \vfill
+\end{titlepage}
+
+% 目录
+\BgThispage
+\tableofcontents
+\newpage
+
+\section{实验概述}
+\BgThispage
+\subsection{实验目的}
+本实验完成一款基于 8051(AT89C52) 单片机、1602 液晶与 4\,×\,4 矩阵键盘的“简易计算器”。功能包括：整数加减乘除、负数输入、连续运算、中途清除与结果显示；在运算过程中进行除零与\texttt{long}溢出检测，异常时在第二行显示\texttt{ERR}。
+
+\subsection{实验环境与器材}
+- 开发与仿真：Keil~\&~Proteus\\
+- MCU：AT89C52（标准 8051 内核）\\
+- 显示：LCD1602（8 位并行，忙标志 BF 利用 P2.7）\\
+- 输入：4\,×\,4 矩阵键盘（列扫行读，接 P1 口）
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{1.png}
+  \caption{Proteus 仿真界面（image/1.png）}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{2.png}
+  \caption{Keil 代码界面（image/2.png）}
+\end{figure}
+
+\section{系统设计}
+\BgThispage
+\subsection{硬件连接与资源分配}
+根据代码与仿真：
+- LCD1602：\texttt{E=P3.0}, \texttt{RW=P3.1}, \texttt{RS=P3.2}；数据总线使用 \texttt{P2}；忙标志 BF 通过 \texttt{P2.7} 读取。\\
+- 键盘矩阵：接到 \texttt{P1} 口，程序以“逐列置位、行读回”的方式扫描。\\
+- 供电与时钟：由 Proteus 方案提供；复位与晶振按 8051 常规连接。
+
+\subsection{LCD1602 驱动时序}
+程序采用 8 位总线模式，通过\texttt{busy\_1602()} 轮询 BF 位确保上一次操作完成，再进行指令或数据写入。初始化序列包括功能设置（0x38）、显示关闭/开启、清屏（0x01）与输入模式设置（0x06），之后以\texttt{lcd\_pos()} 设置光标、\texttt{wdata\_1602()} 输出字符。
+
+\subsection{键盘扫描与按键映射}
+键盘采用逐列扫描：先将 \texttt{P1} 置列线高电平检测是否有按键，再依次置 \texttt{0xEF/0xDF/0xBF/0x7F} 激活各列并读取低四位判断行号。按键值通过常量表 \texttt{KeyTable[4][4]} 映射为字符：数字 0–9、运算符 \texttt{+ - * /}、清除 \texttt{C}、等号 \texttt{=}。
+
+\section{软件架构}
+\BgThispage
+\subsection{模块划分}
+- 显示模块：清行、定位、字符输出，维护第一行“表达式缓冲”与第二行“结果/错误”显示。\\
+- 键盘模块：扫描、消抖（约 10ms）、行列译码与字符返回。\\
+- 解析模块：\texttt{str\_to\_num()} 将输入缓存转换为带符号长整型；\texttt{num\_to\_str()} 将结果转换为字符串显示。\\
+- 运算模块：\texttt{safe\_calculate()} 实现 \texttt{+/-/*//} 并进行溢出与除零检测。\\
+- 主状态机：\texttt{state=0/1/2} 分别表示“输入首数/输入第二个数/显示结果”，支持连续运算和链式计算。
+
+\subsection{表达式与输入缓冲}
+- 第一行表达式缓存 \texttt{expr[16]} 与位置指针 \texttt{expr\_pos}，用于实时回显输入与运算符。\\
+- 输入缓存 \texttt{input[16]} 累积当前操作数；按 \texttt{C} 时退格，若已空则清空全局状态与两行 LCD。\\
+- 特殊处理：当处于“等待数字”的起始位置时，\texttt{'-'} 作为负号写入输入缓存；其他情境下 \texttt{'-'} 作为运算符。
+
+\subsection{安全运算与异常处理}
+\texttt{safe\_calculate()} 对四则运算分别在计算前进行边界判断：
+- 加减：判断是否越界 \texttt{LONG\_MIN..LONG\_MAX}。\\
+- 乘法：利用绝对值与 \texttt{LONG\_MAX/b} 判定潜在溢出；并特别检查 \texttt{LONG\_MIN * (-1)}。\\
+- 除法：检查除零；并排除 \texttt{LONG\_MIN / (-1)} 的溢出情形。\\
+检测到异常时在第二行显示 \texttt{ERR}，并重置到初始输入状态，避免错误结果传播。
+
+\subsection{连续运算与结果保持}
+当处于第二个数输入阶段（\texttt{state=1}）再次按下运算符时，程序先对 \texttt{num1 op num2} 立即求值：
+- 若成功：将部分结果回显到第二行与第一行，并将新运算符设为“待计算”的操作，清空输入缓冲，以支持\textbf{链式}运算（如 \texttt{12 + 3 * 4 - 5}）。\\
+- 若失败：显示 \texttt{ERR} 并清场。按下 \texttt{=} 时亦执行同样的安全计算与显示逻辑。
+
+\section{仿真与测试}
+\BgThispage
+\subsection{功能性用例}
+- 基本加法：输入 \texttt{12 + 34 =}，第二行显示 \texttt{46}。\\
+- 负数参与：输入 \texttt{-5 * 6 =}，结果 \texttt{-30}。\\
+- 连续运算：\texttt{7 + 3 * 2 =}，在每次按运算符时进行阶段性求值并回显中间结果。\\
+- 退格/清除：\texttt{C} 在有字符时退格，空输入时清空状态与显示。\\
+- 除零检测：\texttt{7 / 0 =}，第二行显示 \texttt{ERR}。\\
+- 溢出检测：构造接近 \texttt{LONG\_MAX} 的乘法或加法，触发 \texttt{ERR}。
+
+\subsection{人机交互与显示}
+- 第一行：实时显示当前表达式（最多 16 字符），含负号与运算符。\\
+- 第二行：显示阶段性结果或异常提示。\\
+- 通过 BF 忙标志与适当延时，确保 LCD 写操作稳定可靠。
+
+\section{问题与对策}
+\BgThispage
+- 消抖：简单 10ms 延时即可满足当前键盘硬件特性。\\
+- 负号歧义：以“输入起点的 \texttt{'-'} 视为负号，其余视为运算符”的策略解决。\\
+- 溢出与除零：在软件层基于边界先验判断，避免未定义行为。\\
+- 显示一致性：表达式缓冲与结果显示解耦，保证回显与状态机一致。\\
+- 用户体验：\texttt{C} 兼具退格与清屏的双重语义，贴合直觉。
+
+\section{结论与心得}
+\BgThispage
+本实验完成了基于 8051 的简易整数计算器，软硬件协同实现了 LCD 显示、矩阵键盘输入、链式四则运算以及异常防护。在资源有限的单片机上，采用 BF 轮询与最小延时即可获得稳定显示；通过\texttt{safe\_calculate()} 的边界判断，有效避免了除零与整型溢出的风险。后续可扩展为：支持小数与更高精度、表达式优先级（如基于栈的中缀转后缀）、滚动显示与更友好的输入编辑。
+
+\section{参考资料}
+\BgThispage
+- 《MCS-51 单片机原理与接口技术》\\
+- LCD1602 数据手册\\
+- Keil C51 编译器参考
+
+\end{document}

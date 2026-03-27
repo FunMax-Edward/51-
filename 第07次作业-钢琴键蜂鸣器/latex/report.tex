@@ -1,0 +1,246 @@
+% !TeX program = xelatex
+\documentclass[12pt]{ctexart}
+
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{eso-pic}
+\usepackage{tikz}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue,
+  pdfauthor={},
+  pdftitle={51单片机钢琴键实验报告}
+}
+
+\AddToShipoutPictureBG*{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[opacity=0.08] at (current page.center){\includegraphics[width=0.5\textwidth]{image/henan.png}};
+  \end{tikzpicture}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{单片机原理课程实验}
+\fancyhead[R]{51单片机钢琴键}
+\fancyfoot[C]{\thepage}
+
+\setlength{\headheight}{15pt}
+
+\lstset{
+  language=C,
+  basicstyle=\linespread{1.05}\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  numbers=left,
+  numberstyle=\tiny, 
+  stepnumber=1,
+  numbersep=6pt,
+  frame=single,
+  breaklines=true,
+  tabsize=4,
+  showstringspaces=false
+}
+
+\begin{document}
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}
+  \includegraphics[width=0.35\textwidth]{image/henan.png}\\[1.5cm]
+  {\Huge\bfseries 51单片机钢琴键实验报告\\[1.2cm]}
+  {\Large 单片机原理课程实验项目}\\[1cm]
+  \begin{tabular}{rl}
+    姓名： &  \\
+    学号： &  \\
+    学院： &  \\
+    专业： &  \\
+    指导教师： & 高伟 \\
+    实验日期： & \today \\
+  \end{tabular}
+  \vfill
+  \begin{spacing}{1.5}
+    \Large 河南大学\\
+  \end{spacing}
+\end{titlepage}
+\section{实验目的}
+\begin{enumerate}
+  \item 掌握基于 51 单片机的多按键输入接口设计方法。
+  \item 理解定时器在方波信号发生中的作用，能够准确配置定时器重载值以产生目标频率。
+  \item 熟悉 Proteus 仿真平台与 Keil 编译环境的协同开发流程。
+  \item 培养软硬件联调思维，通过实验提升系统性设计与问题定位能力。
+\end{enumerate}
+
+\section{实验环境与器材}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    类别 & 内容 \\
+    \midrule
+    开发板 & 8051 内核单片机（AT89C51 仿真模型） \\
+    仿真软件 & Proteus 8 Professional \\
+  编译软件 & Keil $\mu$Vision~5 \\
+  外设元件 & 8 个独立按键、压电蜂鸣器、上拉电阻网络 \\
+  实验代码 & \texttt{key\_sounder.c} （自编） \\
+    说明视频 & \href{https://www.bilibili.com/video/BV15qWizTEjL}{课程作业 | 51单片机钢琴键} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{实验原理}
+51 单片机的定时器可以工作在 16 位定时模式。利用 12MHz 晶振时，定时器每计数一次的时间为 \(1/\mathrm{MHz}\)。将单片机定时器配置为方波输出并在溢出中断中翻转蜂鸣器引脚，即可得到频率为
+\[
+  f = \frac{1}{2 \times (65536 - \text{reload}) \times 12/\mathrm{MHz}}
+\]
+的声音。通过配置不同的重载值，可分别产生中音 Do、Re、Mi、Fa、Sol、La、Si 七个音阶频率。按键采用独立按键方式，检测到按下后加载对应的重载值并启动定时器，松手即关闭定时器，从而实现对应音调的播放。按键消抖通过简单的延时函数完成，确保声音稳定。
+
+以中音 Do（262Hz）为例，溢出间隔应为所需周期的一半，即约 \(1/(2\times262)\) 秒。对于 12MHz 晶振的 8051，计数一次耗时 \(1/\mathrm{MHz}\)，因此重载值可由公式 \(N = 65536 - 500000/f\) 得到。在本实验中预先计算的整数值会引入约 \(\pm 1\) 个计数周期的误差，对听感影响极小。若对音准有更高需求，可在查表基础上配合锁相环或高精度晶振进一步细化。
+
+\section{系统方案与实现}
+\subsection{硬件连接方案}
+Proteus 中使用 AT89C51 仿真模型。P1.0--P1.6 分别连接七个独立按键并通过上拉保持高电平；P3.0 连至压电蜂鸣器。电路建模时注意按键为低电平有效，并确保蜂鸣器一端接单片机 I/O，另一端接 VCC，通过定时器翻转 I/O 电平即可驱动蜂鸣器发声。
+
+为了避免按键矩阵带来的串扰，全部输入均采用独立端口与电阻上拉的方式，确保触发逻辑简单可靠。仿真环境中还在蜂鸣器串联了限流电阻，用于模拟实际电路中常见的驱动保护措施。若需要提升音量，可改用三极管放大或外接有源蜂鸣器，但仍可沿用本方案的输出逻辑。
+
+\subsection{软件流程}
+程序主循环轮询各个按键：当检测到按键按下后，进行\(10\,\text{ms}\) 延时消抖，再次确认有效按压后，设置定时器重载值，启动定时器 0，声音持续到按键松开为止。定时器中断服务函数负责重装计数器并翻转蜂鸣器输出，使其产生稳定的方波信号。
+
+初始化阶段主要完成端口方向配置与定时器模式的设定，\texttt{Timer0\_Init} 将 T0 置于 16 位计时模式，并通过 \texttt{ET0} 与 \texttt{EA} 打开中断响应链路。每当溢出产生中断时，中断服务函数立即写回重载值并翻转 P3.0 的电平，生成占空比约为 50\% 的方波。由于 8051 的晶振频率固定，频率查表能够避免实时浮点计算，提高了反应速度。
+
+在 \texttt{startNote} 与 \texttt{stopNote} 等封装函数中，刷新 \texttt{TH0}、\texttt{TL0} 和蜂鸣器输出的逻辑被抽象出来，使主循环只关注按键状态判断和态势保持。通过这种划分，可以在后续拓展时轻松加入复音尝试或长按连奏判定。
+
+\section{核心程序}
+\begin{lstlisting}[caption={定时器与按键的核心控制代码},label={lst:core}]
+#include <reg51.h>
+
+sbit Sounder = P3^0;
+sbit Key_P1_0 = P1^0;
+sbit Key_P1_1 = P1^1;
+sbit Key_P1_2 = P1^2;
+sbit Key_P1_3 = P1^3;
+sbit Key_P1_4 = P1^4;
+sbit Key_P1_5 = P1^5;
+sbit Key_P1_6 = P1^6;
+
+unsigned int FreqTable[] = {
+  63628, 63836, 64016, 64100, 64260, 64400, 64520
+};
+
+volatile unsigned char reloadHi, reloadLo;
+
+void Timer0_Init(void) {
+  TMOD &= 0xF0;
+  TMOD |= 0x01;
+  ET0 = 1;
+  TR0 = 0;
+}
+
+void Timer0_ISR(void) interrupt 1 {
+  TH0 = reloadHi;
+  TL0 = reloadLo;
+  Sounder = ~Sounder;
+}
+
+void startNote(unsigned char idx) {
+  reloadHi = FreqTable[idx] >> 8;
+  reloadLo = FreqTable[idx] & 0xFF;
+  TH0 = reloadHi;
+  TL0 = reloadLo;
+  TR0 = 1;
+}
+
+void stopNote(void) {
+  TR0 = 0;
+  Sounder = 0;
+}
+
+void delay_ms(unsigned int ms) {
+  unsigned int i, j;
+  for (i = 0; i < ms; i++) {
+    for (j = 0; j < 120; j++);
+  }
+}
+
+void main(void) {
+  Timer0_Init();
+  EA = 1;
+
+  while (1) {
+    if (Key_P1_0 == 0) {
+      delay_ms(10);
+      if (Key_P1_0 == 0) {
+        startNote(0);
+        while (Key_P1_0 == 0);
+      }
+    } else if (Key_P1_1 == 0) {
+      delay_ms(10);
+      if (Key_P1_1 == 0) {
+        startNote(1);
+        while (Key_P1_1 == 0);
+      }
+    } else if (Key_P1_2 == 0) {
+      delay_ms(10);
+      if (Key_P1_2 == 0) {
+        startNote(2);
+        while (Key_P1_2 == 0);
+      }
+    } else {
+      stopNote();
+    }
+  }
+}
+\end{lstlisting}
+
+核心代码突出定时器初始化、频率查表、循环扫描按键以及中断翻转蜂鸣器输出的流程。其余四个音阶的处理与 \texttt{Key\_P1\_0}--\texttt{Key\_P1\_2} 的分支相同，仅索引参数不同。
+
+\section{仿真与调试结果}
+\subsection{Proteus 仿真界面}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{image/1.png}
+  \caption{Proteus 仿真整体电路图}
+\end{figure}
+
+\subsection{Keil 编程界面}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{image/2.png}
+  \caption{Keil 编译环境工程配置}
+\end{figure}
+
+\subsection{实验演示视频}
+点击下图可查看实验讲解视频：
+\begin{figure}[H]
+  \centering
+  \href{https://www.bilibili.com/video/BV15qWizTEjL}{\includegraphics[width=0.7\textwidth]{image/3.png}}
+  \caption{视频封面：课程作业 | 51 单片机钢琴键}
+\end{figure}
+
+\section{实验分析与讨论}
+实验中定时器重载值的选取基于 12MHz 晶振频率，通过计算可得到接近标准音的频率。为了进一步提高准确性，可考虑使用查表方式存储更精确的重载值。按键消抖采用简单的软件延时，若在实际硬件中出现较强的电磁干扰，可结合中断方式和状态机加以改进。蜂鸣器输出信号为方波，若需要更接近正弦波的人耳体验，可扩展为 PWM 输出并加 RC 滤波。
+
+调试过程中发现，当定时器在持续翻转输出时若直接刷新 \texttt{TH0}/\texttt{TL0} 可能出现偶发拍音，原因是更新瞬间可能产生短暂的错位周期。通过在载入新音阶前停止定时器、设置重载值后再重新启动，可以保证波形稳定。另一个问题出现在长按切换音阶时，若未松开前一个按键就按下新的按键，程序会因为轮询顺序固定而短暂延迟响应；为此在主循环中将 \texttt{stopNote} 放在 \texttt{else} 分支中，确保任意时刻只要没有有效按键就及时静音，避免出现混合频率。
+
+\section{心得体会}
+通过本次实验，我加深了对 51 单片机定时器和中断机制的理解，掌握了多按键输入与声音控制的协同设计流程。在 Proteus 与 Keil 的联合调试过程中，当按键同时按下或频繁切换时可能导致声音短暂失真，通过优化按键判定流程与消抖时间后问题得到明显缓解。本实验也提醒我在今后项目中要注意软硬件的同步验证，提高系统可靠性。
+
+此外，本实验让我体会到结构化代码的重要性：当我将蜂鸣器驱动逻辑封装成 \texttt{startNote} 与 \texttt{stopNote} 两个函数后，调试效率明显提升，任何需要调整频率或静音策略的修改都集中在固定位置。同时，视频录制与解说的过程也促使我用通俗语言复盘原理，进一步巩固了知识点。未来若要扩展成八个按键甚至带和弦的电子琴，我将优先考虑引入定时器中断优先级与事件队列机制，使程序具备更强的可扩展性。
+
+\section{参考资料}
+\begin{enumerate}
+  \item 《单片机原理及接口技术》教材相关章节。
+  \item Keil C51 官方参考手册。
+  \item Proteus 官方帮助文档及用户社区讨论。
+\end{enumerate}
+
+\end{document}

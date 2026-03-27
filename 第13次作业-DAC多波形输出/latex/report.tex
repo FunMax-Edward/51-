@@ -1,0 +1,183 @@
+\documentclass[a4paper,12pt]{ctexart}
+\usepackage{geometry}
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{caption}
+\usepackage{background}
+
+% 全局水印设置
+\backgroundsetup{
+  scale=1,
+  angle=0,
+  opacity=0.1,
+  contents={\includegraphics[width=0.4\textwidth]{image/henan.png}}
+}
+
+% 超链接设置
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=magenta,      
+    urlcolor=blue,
+}
+
+% 代码样式设置
+\lstset{
+    language=C,
+    basicstyle=\footnotesize\ttfamily,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{purple},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    frame=single,
+    breaklines=true,
+    tabsize=4,
+    captionpos=b,
+    showstringspaces=false
+}
+
+\begin{document}
+
+% 封面设计
+\begin{titlepage}
+    \centering
+    \vspace*{0.5cm}
+    % 学校Logo
+    \includegraphics[width=0.5\textwidth]{image/henan.png} \\
+    \vspace{1.5cm}
+    
+    {\Huge \bfseries 实验报告} \\
+    \vspace{1cm}
+    {\Large \bfseries 实验名称：基于LTC1451的串行D/A转换} \\
+    \vspace{2cm}
+    
+    \begin{large}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{rl}
+        \textbf{学院：} &  \\
+        \textbf{专业：} &  \\
+        \textbf{学生姓名：} &  \\
+        \textbf{学号：} &  \\
+        \textbf{指导教师：} & 高伟 \\
+        \textbf{日期：} & \today \\
+    \end{tabular}
+    \end{large}
+    
+    \vfill
+\end{titlepage}
+
+% 目录
+\tableofcontents
+\newpage
+
+\section{实验目的}
+\begin{enumerate}
+    \item 深入理解数模转换（D/A）的基本原理。
+    \item 掌握LTC1451 12位串行D/A转换器的工作时序及与单片机的接口方法。
+    \item 掌握使用51单片机模拟SPI总线通信的编程技巧。
+    \item 能够设计并实现产生多种波形（方波、三角波、锯齿波、正弦波）的信号发生器，并具备频率和幅度调节功能。
+\end{enumerate}
+
+\section{实验原理}
+本实验系统以AT89C51单片机为核心控制器，LTC1451为D/A转换核心器件。
+
+\subsection{LTC1451芯片简介}
+LTC1451是一款完整的12位、轨对轨电压输出D/A转换器。它采用3线串行接口（CLK, DIN, CS/LD），易于与微处理器连接。
+\begin{itemize}
+    \item \textbf{DIN (Data In)}：串行数据输入端。
+    \item \textbf{CLK (Clock)}：时钟输入端，数据在时钟上升沿移入。
+    \item \textbf{CS/LD (Chip Select/Load)}：片选/加载端。当其为低电平时，允许数据移入；当其由低变高时，将移位寄存器中的数据加载到DAC寄存器，更新输出电压。
+\end{itemize}
+
+\subsection{波形产生原理}
+单片机通过定时器或软件延时控制输出频率，通过查表（正弦波）或实时计算（方波、三角波、锯齿波）获取当前时刻的数字量，再通过模拟SPI时序将12位数字量发送给LTC1451，从而在VOUT引脚得到模拟电压波形。
+
+\section{实验设备与软件}
+\begin{enumerate}
+    \item \textbf{硬件仿真环境}：Proteus 8 Professional
+    \item \textbf{软件开发环境}：Keil uVision5
+    \item \textbf{核心器件}：AT89C51单片机、LTC1451 DAC芯片、4x4矩阵键盘、虚拟示波器。
+\end{enumerate}
+
+\section{实验内容与设计}
+
+\subsection{硬件电路设计}
+在Proteus中完成电路设计。
+\begin{itemize}
+    \item \textbf{单片机与DAC连接}：P3.0接DIN，P3.1接CLK，P3.2接CS/LD。
+    \item \textbf{人机交互}：P2口连接4x4矩阵键盘，用于选择波形（1-4键）及调节参数（5-8键）。
+    \item \textbf{观测}：LTC1451的输出端连接虚拟示波器通道A。
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{image/1.png}
+    \caption{Proteus电路设计原理图}
+\end{figure}
+
+\subsection{软件程序设计}
+软件采用C语言编写，主要模块包括：
+\begin{itemize}
+    \item \textbf{LTC1451驱动函数}：实现12位数据的串行发送。
+    \item \textbf{键盘扫描函数}：识别矩阵键盘的按键输入。
+    \item \textbf{波形生成逻辑}：
+        \begin{itemize}
+            \item 方波：根据相位判断输出全高或全低。
+            \item 三角波/锯齿波：线性计算当前值。
+            \item 正弦波：利用64点查找表输出。
+        \end{itemize}
+    \item \textbf{参数调节}：通过改变延时变量调节频率，通过乘法运算调节幅度。
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{image/3.png}
+    \caption{Keil代码编写界面}
+\end{figure}
+
+\section{实验结果与仿真}
+
+\subsection{仿真运行}
+将编译生成的HEX文件烧录至单片机，运行仿真。通过示波器观察到系统能够稳定输出预设波形。按下键盘不同按键，波形类型、频率和幅度均能响应变化。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{image/2.png}
+    \caption{Proteus仿真运行与示波器波形显示}
+\end{figure}
+
+\subsection{视频演示}
+为了更直观地展示实验效果，我录制了详细的讲解视频，涵盖了代码讲解、电路连接及仿真演示。
+
+\begin{itemize}
+    \item \textbf{视频标题}：【课程作业 | 基于LTC1451的串行D/A转换】
+    \item \textbf{观看链接}：\url{https://www.bilibili.com/video/BV1bYmvBeELB/?share_source=copy_web&vd_source=1cbb604e52a2c853836fce829d05f64d}
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{image/1.png}
+    \caption*{视频封面预览}
+\end{figure}
+
+\section{实验总结}
+本次实验成功实现了基于LTC1451和51单片机的多功能波形发生器。
+\begin{enumerate}
+    \item 验证了LTC1451的串行通信时序，成功输出了模拟电压。
+    \item 实现了方波、三角波、锯齿波、正弦波的切换及频率、幅度的调节。
+    \item 熟练了Proteus与Keil的联合仿真调试方法。
+    \item 在实验中遇到引脚定义报错等问题，通过查阅头文件和补充定义成功解决。
+\end{enumerate}
+
+\newpage
+\section*{附录：主要代码 (main.c)}
+\lstinputlisting{../keil/main.c}
+
+\end{document}

@@ -1,0 +1,59 @@
+\documentclass[12pt,a4paper]{ctexart}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue,
+  pdftitle={第14次作业-DS1302时钟显示实验报告},
+  pdfauthor={}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{单片机原理实验报告}
+\rhead{第14次作业}
+\cfoot{\thepage}
+
+\title{第14次作业-DS1302时钟显示实验报告}
+\author{}
+\date{\today}
+
+\begin{document}
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}
+  {\LARGE 单片机原理课程实验报告\\[1.2cm]}
+  {\Huge\bfseries 第14次作业：DS1302 时钟显示\\[2cm]}
+  \begin{tabular}{rl}
+    学生姓名： &  \\
+    学号： &  \\
+    年级： &  \\
+    指导教师： & 高伟 \\
+    日期： & \today \\
+  \end{tabular}
+  \vfill
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{实验目标}
+完成 DS1302 实时时钟芯片与 1602 液晶显示模块的联调，实现时间与日期显示。
+
+\section{系统设计}
+系统由 51 单片机、DS1302、1602 液晶模块构成，通过串行时序读写 DS1302 寄存器并在 LCD 上显示。
+
+\section{程序说明}
+主要包含 DS1302 读写函数、LCD 初始化与显示函数、主循环刷新逻辑。
+
+\section{实验结果}
+系统可稳定显示当前时间与日期，满足课程实验要求。
+
+\section{总结}
+通过本实验掌握了时钟芯片接口时序与 LCD 驱动方法。
+
+\end{document}

@@ -1,0 +1,4 @@
+".\Objects\main.obj",
+".\Objects\FFT.obj" 
+TO ".\Objects\DAC" 
+PRINT(".\Listings\DAC.m51")

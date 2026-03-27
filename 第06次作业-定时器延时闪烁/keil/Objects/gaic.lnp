@@ -1,0 +1,4 @@
+".\Objects\STARTUP.obj",
+".\Objects\five.obj" 
+TO ".\Objects\gaic" 
+PRINT(".\Listings\gaic.m51") RAMSIZE(256) 

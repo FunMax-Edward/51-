@@ -1,0 +1,242 @@
+C51 COMPILER V9.60.7.0   MAIN2                                                             10/09/2025 18:54:52 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE MAIN2
+OBJECT MODULE PLACED IN .\Objects\main2.obj
+COMPILER INVOKED BY: C:\Program Files\Keilc51\C51\BIN\C51.EXE main2.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(
+                    -.\Listings\main2.lst) TABS(2) OBJECT(.\Objects\main2.obj)
+
+line level    source
+
+   1          #include <reg51.h>
+   2          
+   3          volatile unsigned char received_data = 0;
+   4          volatile unsigned char inverted_data = 0;
+   5          volatile unsigned char display_data = 0;
+   6          volatile bit data_ready = 0;
+   7          sbit LCD_RS = P2^0;
+   8          sbit LCD_EN = P2^1;
+   9          #define LCD_DATA P0
+  10          
+  11          void Serial_Init()
+  12          {
+  13   1          TMOD = 0x20;
+  14   1          TH1 = 0xFD;
+  15   1          SCON = 0x50;
+  16   1          TR1 = 1;
+  17   1          ES = 1;
+  18   1          EA = 1;
+  19   1      }
+  20          #define COMMON_ANODE 1
+  21          #define DISPLAY_INVERTED 1
+  22          
+  23          static unsigned char code SEG_TABLE_CA[] = {0xC0, 0xF9, 0xA4, 0xB0, 0x99, 0x92, 0x82, 0xF8, 0x80, 0x90};
+  24          
+  25          #if COMMON_ANODE
+  26          #define SEGMENT_BLANK 0xFF
+  27          #define DIGITS_OFF_VALUE 0x00
+  28          static unsigned char code DIGIT_OUTPUT[4] = {0x01, 0x02, 0x04, 0x08};
+  29          #else
+              #define SEGMENT_BLANK 0x00
+              #define DIGITS_OFF_VALUE 0x0F
+              static unsigned char code DIGIT_OUTPUT[4] = {0x0E, 0x0D, 0x0B, 0x07};
+              #endif
+  34          
+  35          static unsigned char display_buffer[4] = {SEGMENT_BLANK, SEGMENT_BLANK, SEGMENT_BLANK, SEGMENT_BLANK};
+  36          
+  37          static unsigned char RemapSegmentBits(unsigned char pattern)
+  38          {
+  39   1          unsigned char result = 0;
+  40   1      
+  41   1          if(pattern & 0x01) result |= 0x80;
+  42   1          if(pattern & 0x02) result |= 0x40;
+  43   1          if(pattern & 0x04) result |= 0x20;
+  44   1          if(pattern & 0x08) result |= 0x10;
+  45   1          if(pattern & 0x10) result |= 0x08;
+  46   1          if(pattern & 0x20) result |= 0x04;
+  47   1          if(pattern & 0x40) result |= 0x02;
+  48   1          if(pattern & 0x80) result |= 0x01;
+  49   1      
+  50   1          return result;
+  51   1      }
+  52          
+  53          static unsigned char EncodeDigit(unsigned char digit)
+  54          {
+C51 COMPILER V9.60.7.0   MAIN2                                                             10/09/2025 18:54:52 PAGE 2   
+
+  55   1          unsigned char pattern = RemapSegmentBits(SEG_TABLE_CA[digit % 10]);
+  56   1      #if COMMON_ANODE
+  57   1          return pattern;
+  58   1      #else
+                  return (unsigned char)(~pattern);
+              #endif
+  61   1      }
+  62          
+  63          static void UpdateDisplayBuffer(unsigned int value)
+  64          {
+  65   1          signed char pos;
+  66   1      
+  67   1          for(pos = 0; pos < 4; pos++)
+  68   1          {
+  69   2              display_buffer[(unsigned char)pos] = SEGMENT_BLANK;
+  70   2          }
+  71   1      
+  72   1          if(value == 0)
+  73   1          {
+  74   2              for(pos = 1; pos < 4; pos++)
+  75   2              {
+  76   3                  display_buffer[(unsigned char)pos] = EncodeDigit(0);
+  77   3              }
+  78   2              return;
+  79   2          }
+  80   1      
+  81   1          pos = 3;
+  82   1          while(value > 0 && pos >= 0)
+  83   1          {
+  84   2              unsigned char digit = value % 10;
+  85   2              display_buffer[(unsigned char)pos] = EncodeDigit(digit);
+  86   2              value /= 10;
+  87   2              pos--;
+  88   2          }
+  89   1      }
+  90          
+  91          void Delay(unsigned int ms)
+  92          {
+  93   1          unsigned int i, j;
+  94   1          for(i = 0; i < ms; i++)
+  95   1              for(j = 0; j < 120; j++);
+  96   1      }
+  97          
+  98          static void RefreshDisplay()
+  99          {
+ 100   1          unsigned char i;
+ 101   1      
+ 102   1          for(i = 0; i < 4; i++)
+ 103   1          {
+ 104   2              P2 = display_buffer[i];
+ 105   2              P1 = (P1 & 0xF0) | DIGIT_OUTPUT[i];
+ 106   2              Delay(1);
+ 107   2              P1 = (P1 & 0xF0) | DIGITS_OFF_VALUE;
+ 108   2          }
+ 109   1      }
+ 110          
+ 111          void LCD_Delay()
+ 112          {
+ 113   1        unsigned char i;
+ 114   1        for(i = 0; i < 250; i++);
+ 115   1      }
+ 116          
+C51 COMPILER V9.60.7.0   MAIN2                                                             10/09/2025 18:54:52 PAGE 3   
+
+ 117          void LCD_WriteCmd(unsigned char cmd)
+ 118          {
+ 119   1          LCD_RS = 0;
+ 120   1        LCD_DATA = cmd;
+ 121   1        LCD_EN = 1;
+ 122   1        LCD_Delay();
+ 123   1        LCD_EN = 0;
+ 124   1        LCD_Delay();
+ 125   1      }
+ 126          
+ 127          void LCD_WriteData(unsigned char dat)
+ 128          {
+ 129   1          LCD_RS = 1;
+ 130   1        LCD_DATA = dat;
+ 131   1        LCD_EN = 1;
+ 132   1        LCD_Delay();
+ 133   1        LCD_EN = 0;
+ 134   1        LCD_Delay();
+ 135   1      }
+ 136          
+ 137          void LCD_Init()
+ 138          {
+ 139   1        Delay(15);
+ 140   1          LCD_WriteCmd(0x38);
+ 141   1          LCD_WriteCmd(0x0c);
+ 142   1          LCD_WriteCmd(0x06);
+ 143   1          LCD_WriteCmd(0x01);
+ 144   1        Delay(2);
+ 145   1      }
+ 146          
+ 147          void LCD_ShowString(unsigned char line, unsigned char column, char *string)
+ 148          {
+ 149   1        unsigned char i;
+ 150   1        if(line == 1)
+ 151   1              LCD_WriteCmd(0x80 + column - 1);
+ 152   1        else if(line == 2)
+ 153   1              LCD_WriteCmd(0xc0 + column - 1);
+ 154   1        
+ 155   1        for(i = 0; string[i] != '\0'; i++)
+ 156   1        {
+ 157   2          LCD_WriteData(string[i]);
+ 158   2        }
+ 159   1      }
+ 160          
+ 161          void LCD_ShowNum(unsigned char line, unsigned char column, unsigned int number, unsigned char length)
+ 162          {
+ 163   1        unsigned char i;
+ 164   1        unsigned char temp[16];
+ 165   1        
+ 166   1        if(line == 1)
+ 167   1          LCD_WriteCmd(0x80 + column - 1);
+ 168   1        else if(line == 2)
+ 169   1          LCD_WriteCmd(0xc0 + column - 1);
+ 170   1          
+ 171   1        for(i = 0; i < length; i++)
+ 172   1        {
+ 173   2          temp[length - 1 - i] = number % 10 + '0';
+ 174   2          number /= 10;
+ 175   2        }
+ 176   1        
+ 177   1        for(i = 0; i < length; i++)
+ 178   1        {
+C51 COMPILER V9.60.7.0   MAIN2                                                             10/09/2025 18:54:52 PAGE 4   
+
+ 179   2          LCD_WriteData(temp[i]);
+ 180   2        }
+ 181   1      }
+ 182          
+ 183          void Serial_ISR() interrupt 4
+ 184          {
+ 185   1          if(RI) {
+ 186   2              RI = 0;
+ 187   2              received_data = SBUF;
+ 188   2              inverted_data = ~received_data;
+ 189   2              #if DISPLAY_INVERTED
+ 190   2              display_data = inverted_data;
+ 191   2              #else
+                      display_data = received_data;
+                      #endif
+ 194   2              data_ready = 1;
+ 195   2          }
+ 196   1      }
+ 197          
+ 198          void main()
+ 199          {
+ 200   1          Serial_Init();
+ 201   1          UpdateDisplayBuffer(display_data);
+ 202   1          while(1)
+ 203   1          {
+ 204   2              if(data_ready)
+ 205   2              {
+ 206   3                  data_ready = 0;
+ 207   3                  UpdateDisplayBuffer(display_data);
+ 208   3              }
+ 209   2      
+ 210   2              RefreshDisplay();
+ 211   2          }
+ 212   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    539    ----
+   CONSTANT SIZE    =     14    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      7      28
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =      1    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

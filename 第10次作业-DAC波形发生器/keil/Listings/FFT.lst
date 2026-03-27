@@ -1,0 +1,216 @@
+C51 COMPILER V9.60.7.0   FFT                                                               11/20/2025 19:57:44 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE FFT
+OBJECT MODULE PLACED IN .\Objects\FFT.obj
+COMPILER INVOKED BY: C:\Program Files\Keilc51\C51\BIN\C51.EXE FFT.c LARGE OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PR
+                    -INT(.\Listings\FFT.lst) TABS(2) OBJECT(.\Objects\FFT.obj)
+
+line level    source
+
+   1          /*********************************************************************
+   2          快速傅里叶变换C程序包
+   3          函数简介：此程序包是通用的快速傅里叶变换C语言函数，移植性强，以下部分不依
+   4          赖硬件。此程序包采用联合体的形式表示一个复数，输入为自然顺序的复
+   5          数（输入实数是可令复数虚部为0），输出为经过FFT变换的自然顺序的
+   6          复数.此程序包可在初始化时调用create_sin_tab()函数创建正弦函数表，
+   7          以后的可采用查表法计算耗时较多的sin和cos运算，加快可计算速度.与
+   8          Ver1.1版相比较，Ver1.2版在创建正弦表时只建立了1/4个正弦波的采样值，
+   9          相比之下节省了FFT_N/4个存储空间
+  10          使用说明：使用此函数只需更改宏定义FFT_N的值即可实现点数的改变，FFT_N的
+  11          应该为2的N次方，不满足此条件时应在后面补0。若使用查表法计算sin值和
+  12          cos值，应在调用FFT函数前调用create_sin_tab()函数创建正弦表
+  13          函数调用：FFT(Compx);
+  14          作    者：吉帅虎
+  15          时    间：2010-2-20
+  16          版    本：Ver1.2
+  17          参考文献：
+  18          **********************************************************************/
+  19          #include <math.h>
+  20          #include "FFT.h"
+  21          
+  22          struct compx Compx[FFT_N] = {0};    //FFT输入和输出：从Compx[0]开始存放，根据大小自己定义
+  23          double SIN_TAB[FFT_N / 4 + 1];      //定义正弦表的存放空间
+  24          
+  25          /*******************************************************************
+  26          函数原型：struct compx EE(struct compx b1,struct compx b2)
+  27          函数功能：对两个复数进行乘法运算
+  28          输入参数：两个以联合体定义的复数a,b
+  29          输出参数：a和b的乘积，以联合体的形式输出
+  30          *******************************************************************/
+  31          struct compx EE(struct compx a, struct compx b)
+  32          {
+  33   1        struct compx c;
+  34   1        c.real = a.real*b.real - a.imag*b.imag;
+  35   1        c.imag = a.real*b.imag + a.imag*b.real;
+  36   1        return(c);
+  37   1      }
+  38          
+  39          /******************************************************************
+  40          函数原型：void create_sin_tab(double *sin_t)
+  41          函数功能：创建一个正弦采样表，采样点数与福利叶变换点数相同
+  42          输入参数：*sin_t存放正弦表的数组指针
+  43          输出参数：无
+  44          ******************************************************************/
+  45          void create_sin_tab(double *sin_t)
+  46          {
+  47   1        int i;
+  48   1        for (i = 0; i <= FFT_N / 4; i++)
+  49   1          sin_t[i] = sin(2 * PI*i / FFT_N);
+  50   1      }
+  51          /******************************************************************
+  52          函数原型：void sin_tab(double pi)
+  53          函数功能：采用查表的方法计算一个数的正弦值
+  54          输入参数：pi 所要计算正弦值弧度值，范围0--2*PI，不满足时需要转换
+C51 COMPILER V9.60.7.0   FFT                                                               11/20/2025 19:57:44 PAGE 2   
+
+  55          输出参数：输入值pi的正弦值
+  56          ******************************************************************/
+  57          double sin_tab(double pi)
+  58          {
+  59   1        int n;
+  60   1        double a = 0;
+  61   1        n = (int)(pi*FFT_N / 2 / PI);
+  62   1      
+  63   1        if (n >= 0 && n <= FFT_N / 4)
+  64   1          a = SIN_TAB[n];
+  65   1        else if (n>FFT_N / 4 && n<FFT_N / 2)
+  66   1        {
+  67   2          n -= FFT_N / 4;
+  68   2          a = SIN_TAB[FFT_N / 4 - n];
+  69   2        }
+  70   1        else if (n >= FFT_N / 2 && n<3 * FFT_N / 4)
+  71   1        {
+  72   2          n -= FFT_N / 2;
+  73   2          a = -SIN_TAB[n];
+  74   2        }
+  75   1        else if (n >= 3 * FFT_N / 4 && n<3 * FFT_N)
+  76   1        {
+  77   2          n = FFT_N - n;
+  78   2          a = -SIN_TAB[n];
+  79   2        }
+  80   1      
+  81   1        return a;
+  82   1      }
+  83          /******************************************************************
+  84          函数原型：void cos_tab(double pi)
+  85          函数功能：采用查表的方法计算一个数的余弦值
+  86          输入参数：pi 所要计算余弦值弧度值，范围0--2*PI，不满足时需要转换
+  87          输出参数：输入值pi的余弦值
+  88          ******************************************************************/
+  89          double cos_tab(double pi)
+  90          {
+  91   1        double a, pi2;
+  92   1        pi2 = pi + PI / 2;
+  93   1        if (pi2>2 * PI)
+  94   1          pi2 -= 2 * PI;
+  95   1        a = sin_tab(pi2);
+  96   1        return a;
+  97   1      }
+  98          /*****************************************************************
+  99          函数原型：void FFT(struct compx *xin)
+ 100          函数功能：对输入的复数组进行快速傅里叶变换（FFT）
+ 101          输入参数：*xin复数结构体组的首地址指针，struct型
+ 102          输出参数：无
+ 103          *****************************************************************/
+ 104          void FFT(struct compx *xin)
+ 105          {
+ 106   1        register int f, m, nv2, nm1, i, k, l, j = 0;
+ 107   1        struct compx u, w, t;
+ 108   1      
+ 109   1        nv2 = FFT_N / 2;          //变址运算，即把自然顺序变成倒位序，采用雷德算法
+ 110   1        nm1 = FFT_N - 1;
+ 111   1        for (i = 0; i < nm1; ++i)
+ 112   1        {
+ 113   2          if (i < j)            //如果i<j,即进行变址
+ 114   2          {
+ 115   3            t = xin[j];
+ 116   3            xin[j] = xin[i];
+C51 COMPILER V9.60.7.0   FFT                                                               11/20/2025 19:57:44 PAGE 3   
+
+ 117   3            xin[i] = t;
+ 118   3          }
+ 119   2          k = nv2;            //求j的下一个倒位序
+ 120   2          while (k <= j)          //如果k<=j,表示j的最高位为1
+ 121   2          {
+ 122   3            j = j - k;          //把最高位变成0
+ 123   3            k = k / 2;          //k/2，比较次高位，依次类推，逐个比较，直到某个位为0
+ 124   3          }
+ 125   2          j = j + k;            //把0改为1
+ 126   2        }
+ 127   1      
+ 128   1        {
+ 129   2          int le, lei, ip;        //FFT运算核，使用蝶形运算完成FFT运算
+ 130   2          f = FFT_N;
+ 131   2          for (l = 1; (f = f / 2) != 1; ++l);       //计算l的值，即计算蝶形级数
+ 132   2          for (m = 1; m <= l; m++)            // 控制蝶形结级数
+ 133   2          {   
+ 134   3            //m表示第m级蝶形，l为蝶形级总数l=log（2）N
+ 135   3            le = 2 << (m - 1);              //le蝶形结距离，即第m级蝶形的蝶形结相距le点
+ 136   3            lei = le / 2;                               //同一蝶形结中参加运算的两点的距离
+ 137   3            u.real = 1.0;               //u为蝶形结运算系数，初始值为1
+ 138   3            u.imag = 0.0;
+ 139   3            w.real = cos_tab(PI / lei);         //w为系数商，即当前系数与前一个系数的商
+ 140   3            w.imag = -sin_tab(PI / lei);
+ 141   3            for (j = 0; j <= lei - 1; j++)        //控制计算不同种蝶形结，即计算系数不同的蝶形结
+ 142   3            {
+ 143   4              for (i = j; i <= FFT_N - 1; i = i + le) //控制同一蝶形结运算，即计算系数相同蝶形结
+ 144   4              {
+ 145   5                ip = i + lei;           //i，ip分别表示参加蝶形运算的两个节点
+ 146   5                t = EE(xin[ip], u);         //蝶形运算，详见公式
+ 147   5                xin[ip].real = xin[i].real - t.real;
+ 148   5                xin[ip].imag = xin[i].imag - t.imag;
+ 149   5                xin[i].real = xin[i].real + t.real;
+ 150   5                xin[i].imag = xin[i].imag + t.imag;
+ 151   5              }
+ 152   4              u = EE(u, w);             //改变系数，进行下一个蝶形运算
+ 153   4            }
+ 154   3          }
+ 155   2        }
+ 156   1      }
+ 157          
+ 158          
+ 159          /*****************************************************************
+ 160          函数原型：void Get_Result(struct compx *xin, double sample_frequency)
+ 161          函数功能：求变换后结果的模值，存入复数的实部部分，频率存入复数的虚数部分，有效数据为前FFT_N/2个数
+ 162          输入参数：*xin复数结构体组的首地址指针，struct型, sample_frequency: 采样频率
+ 163          输出参数：无
+ 164          *****************************************************************/
+ 165          void Get_Result(struct compx *xin, double sample_frequency)
+ 166          {
+ 167   1        int i = 0;
+ 168   1        for (i = 0; i < FFT_N / 2; ++i)
+ 169   1        {          
+ 170   2          //求变换后结果的模值，存入复数的实部部分
+ 171   2          xin[i].real = sqrt(xin[i].real*xin[i].real + xin[i].imag*xin[i].imag) / (FFT_N >> (i != 0));
+ 172   2          xin[i].imag = i * sample_frequency / FFT_N;
+ 173   2        }
+ 174   1      }
+ 175          
+ 176          /*****************************************************************
+ 177          函数原型：void Refresh_Data(struct compx *xin, int id, double wave_data)
+ 178          函数功能：更新数据
+C51 COMPILER V9.60.7.0   FFT                                                               11/20/2025 19:57:44 PAGE 4   
+
+ 179          输入参数：*xin复数结构体组的首地址指针, struct型, id: 标号, wave_data: 一个点的值
+ 180          输出参数：无
+ 181          *****************************************************************/
+ 182          void Refresh_Data(struct compx *xin, int id, double wave_data)
+ 183          {
+ 184   1        xin[id].real = wave_data;
+ 185   1        xin[id].imag = 0;
+ 186   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   2607    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =    148     112
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

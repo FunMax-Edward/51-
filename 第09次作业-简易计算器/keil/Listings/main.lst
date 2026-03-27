@@ -1,0 +1,528 @@
+C51 COMPILER V9.60.7.0   MAIN                                                              11/11/2025 10:28:03 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: C:\Program Files\Keilc51\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.
+                    -\Listings\main.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include <reg52.h>  
+   2          #include <intrins.h>
+   3          
+   4          #define NOP    _nop_()
+   5          #define noACK 0
+   6          #define ACK 1
+   7          #define uint unsigned int
+   8          #define uchar unsigned char
+   9          
+  10          //简单定义一下long的范围
+  11          #ifndef LONG_MAX
+  12          #define LONG_MAX 2147483647L
+  13          #endif
+  14          #ifndef LONG_MIN
+  15          #define LONG_MIN (-2147483647L - 1)
+  16          #endif
+  17          
+  18          //提前声明一下下面要用的几个函数
+  19          void wreg_1602(unsigned char com);
+  20          void wdata_1602(unsigned char dat);
+  21          void lcd_pos(unsigned char pos);
+  22          
+  23          //LCD控制引脚
+  24          sbit E=P3^0; 
+  25          sbit RW=P3^1; 
+  26          sbit RS=P3^2; 
+  27          sbit bflag=P2^7;  //忙标志
+  28          
+  29          //按键对应表，按列存的
+  30          unsigned char code KeyTable[4][4] = {
+  31              {'7', '4', '1', 'C'},
+  32              {'8', '5', '2', '0'},
+  33              {'9', '6', '3', '='},
+  34              {'/', '*', '-', '+'}
+  35          }; 
+  36          
+  37          //—— 显示相关的小工具 ——
+  38          static unsigned char expr[16];     //第一行表达式缓存
+  39          static unsigned char expr_pos = 0; //当前光标位置(0~15)
+  40          
+  41          //清一行，line=0第一行，1第二行
+  42          void lcd_clear_line(unsigned char line)
+  43          {
+  44   1         unsigned char i;
+  45   1         unsigned char base = (line == 0) ? 0x00 : 0x40;
+  46   1         lcd_pos(base);
+  47   1         for(i=0;i<16;i++) wdata_1602(' ');
+  48   1         lcd_pos(base);
+  49   1      }
+  50          
+  51          //表达式缓冲复位
+  52          void expr_reset(void)
+  53          {
+  54   1         unsigned char i;
+C51 COMPILER V9.60.7.0   MAIN                                                              11/11/2025 10:28:03 PAGE 2   
+
+  55   1         expr_pos = 0;
+  56   1         for(i=0;i<16;i++) expr[i]=0;
+  57   1         lcd_clear_line(0);
+  58   1         lcd_pos(0x00);
+  59   1      }
+  60          
+  61          //往第一行追加一个字符(不滚动)
+  62          void expr_append(unsigned char ch)
+  63          {
+  64   1         if(expr_pos < 16) {
+  65   2            expr[expr_pos] = ch;
+  66   2            lcd_pos(0x00 + expr_pos);
+  67   2            wdata_1602(ch);
+  68   2            expr_pos++;
+  69   2         }
+  70   1      }
+  71          
+  72          //第一行退格一个字符
+  73          void expr_backspace(void)
+  74          {
+  75   1         if(expr_pos > 0) {
+  76   2            expr_pos--;
+  77   2            expr[expr_pos] = 0;
+  78   2            lcd_pos(0x00 + expr_pos);
+  79   2            wdata_1602(' ');
+  80   2            lcd_pos(0x00 + expr_pos);
+  81   2         }
+  82   1      }
+  83          
+  84          //显示错误到第二行
+  85          void show_err(void)
+  86          {
+  87   1         lcd_clear_line(1);
+  88   1         lcd_pos(0x40);
+  89   1         wdata_1602('E'); wdata_1602('R'); wdata_1602('R');
+  90   1      }
+  91          
+  92          //安全绝对值(尽量避免LONG_MIN翻转问题)
+  93          long labs_long(long x)
+  94          {
+  95   1         if(x >= 0) return x;
+  96   1         if(x == LONG_MIN) return LONG_MAX; //保守处理
+  97   1         return -x;
+  98   1      }
+  99          
+ 100          //带错误检测的计算: 返回1表示成功,0表示错误(溢出/除0)
+ 101          unsigned char safe_calculate(long num1, long num2, unsigned char op, long *out)
+ 102          {
+ 103   1         long a,b;
+ 104   1         switch(op) {
+ 105   2            case '+':
+ 106   2               if( (num2 > 0 && num1 > LONG_MAX - num2) ||
+ 107   2                   (num2 < 0 && num1 < LONG_MIN - num2) ) return 0;
+ 108   2               *out = num1 + num2; return 1;
+ 109   2            case '-':
+ 110   2               if( (num2 < 0 && num1 > LONG_MAX + num2) ||
+ 111   2                   (num2 > 0 && num1 < LONG_MIN + num2) ) return 0;
+ 112   2               *out = num1 - num2; return 1;
+ 113   2            case '*':
+ 114   2               if(num1 == 0 || num2 == 0) { *out = 0; return 1; }
+ 115   2               if(num1 == LONG_MIN && num2 == -1) return 0; //特殊溢出
+ 116   2               if(num2 == LONG_MIN && num1 == -1) return 0;
+C51 COMPILER V9.60.7.0   MAIN                                                              11/11/2025 10:28:03 PAGE 3   
+
+ 117   2               a = labs_long(num1); b = labs_long(num2);
+ 118   2               if(b != 0 && a > (LONG_MAX / b)) return 0; //可能溢出
+ 119   2               *out = num1 * num2; return 1;
+ 120   2            case '/':
+ 121   2               if(num2 == 0) return 0; //除零
+ 122   2               if(num1 == LONG_MIN && num2 == -1) return 0; //溢出
+ 123   2               *out = num1 / num2; return 1;
+ 124   2            default:
+ 125   2               return 0;
+ 126   2         }
+ 127   1      }
+ 128          
+ 129          //检测LCD忙不忙
+ 130          void busy_1602() 
+ 131          {  
+ 132   1         do
+ 133   1         {
+ 134   2          P2=0xff;
+ 135   2          RS=0; 
+ 136   2          RW=1;
+ 137   2          E=0;
+ 138   2          _nop_();
+ 139   2          E=1;
+ 140   2         }while(bflag); 
+ 141   1      }
+ 142          
+ 143          //写命令
+ 144          void wreg_1602(unsigned char com) 
+ 145          {
+ 146   1         busy_1602();
+ 147   1         RS=0; 
+ 148   1         RW=0;
+ 149   1         E=1;
+ 150   1         P2=com; 
+ 151   1         E=0;
+ 152   1      }
+ 153          
+ 154          //写数据
+ 155          void wdata_1602(unsigned char dat) 
+ 156          {
+ 157   1         busy_1602();
+ 158   1         RS=1; 
+ 159   1         RW=0;
+ 160   1         E=1;
+ 161   1         P2=dat; 
+ 162   1         E=0;
+ 163   1      }
+ 164          
+ 165          //设置光标位置
+ 166          void lcd_pos(unsigned char pos) 
+ 167          {
+ 168   1         wreg_1602(pos | 0x80); 
+ 169   1      }
+ 170          
+ 171          //LCD初始化
+ 172          void init_1602() 
+ 173          {
+ 174   1         wreg_1602(0x38); 
+ 175   1         wreg_1602(0x08); 
+ 176   1         wreg_1602(0x06); 
+ 177   1         wreg_1602(0x01); 
+ 178   1         wreg_1602(0x0c); 
+C51 COMPILER V9.60.7.0   MAIN                                                              11/11/2025 10:28:03 PAGE 4   
+
+ 179   1      }
+ 180          
+ 181          //延时函数
+ 182          void delay_ms(unsigned int ms)
+ 183          {
+ 184   1         unsigned int i, j;
+ 185   1         for(i = 0; i < ms; i++)
+ 186   1            for(j = 0; j < 120; j++);
+ 187   1      }
+ 188          
+ 189          //把字符串转成数字
+ 190          long str_to_num(unsigned char *str, unsigned char len)
+ 191          {  //把字符串转成数字(支持前面有-号)
+ 192   1         long result = 0;
+ 193   1         unsigned char i = 0;
+ 194   1         unsigned char neg = 0;
+ 195   1         if(len > 0 && str[0] == '-') { //如果第一个是-
+ 196   2            neg = 1;
+ 197   2            i = 1; //从后面开始处理数字
+ 198   2         }
+ 199   1         for(; i < len; i++) {
+ 200   2            if(str[i] >= '0' && str[i] <= '9') {
+ 201   3               result = result * 10 + (str[i] - '0');
+ 202   3            }
+ 203   2         }
+ 204   1         if(neg) result = -result;
+ 205   1         return result;
+ 206   1      }
+ 207          
+ 208          //把数字转成字符串，方便显示
+ 209          void num_to_str(long num, unsigned char *str)
+ 210          {
+ 211   1         unsigned char i = 0, j;
+ 212   1         unsigned char temp[12];
+ 213   1         long n = num;
+ 214   1         
+ 215   1         if(n < 0)  //负数的话加个负号
+ 216   1         {
+ 217   2            str[i++] = '-';
+ 218   2            n = -n;
+ 219   2         }
+ 220   1         
+ 221   1         if(n == 0)
+ 222   1         {
+ 223   2            str[i++] = '0';
+ 224   2         }
+ 225   1         else
+ 226   1         {
+ 227   2            j = 0;
+ 228   2            while(n > 0)
+ 229   2            {
+ 230   3               temp[j++] = (n % 10) + '0';
+ 231   3               n /= 10;
+ 232   3            }
+ 233   2            while(j > 0)
+ 234   2            {
+ 235   3               str[i++] = temp[--j];
+ 236   3            }
+ 237   2         }
+ 238   1         str[i] = '\0';
+ 239   1      }
+ 240          
+C51 COMPILER V9.60.7.0   MAIN                                                              11/11/2025 10:28:03 PAGE 5   
+
+ 241          void display_str(unsigned char *str)
+ 242          {
+ 243   1         unsigned char i = 0;
+ 244   1         wreg_1602(0x01); //先清屏
+ 245   1         lcd_pos(0x00);
+ 246   1         while(str[i] != '\0' && i < 16) {
+ 247   2            wdata_1602(str[i]);
+ 248   2            i++;
+ 249   2         }
+ 250   1      }
+ 251          
+ 252          //扫描键盘
+ 253          unsigned char KeyScan(void)
+ 254          {
+ 255   1         unsigned char row, col, key_value;
+ 256   1         
+ 257   1         P1 = 0x0F;  //先给列高电平
+ 258   1         if((P1 & 0x0F) != 0x0F)  //有按键按下
+ 259   1         {
+ 260   2            delay_ms(10);  //简单消抖
+ 261   2            if((P1 & 0x0F) != 0x0F)
+ 262   2            {
+ 263   3               //逐列扫描
+ 264   3               P1 = 0xEF;  //第1列
+ 265   3               if((P1 & 0x0F) != 0x0F)
+ 266   3               {
+ 267   4                  row = 0;
+ 268   4                  key_value = P1 & 0x0F;
+ 269   4               }
+ 270   3               else
+ 271   3               {
+ 272   4                  P1 = 0xDF;  //第2列
+ 273   4                  if((P1 & 0x0F) != 0x0F)
+ 274   4                  {
+ 275   5                     row = 1;
+ 276   5                     key_value = P1 & 0x0F;
+ 277   5                  }
+ 278   4                  else
+ 279   4                  {
+ 280   5                     P1 = 0xBF;  //第3列
+ 281   5                     if((P1 & 0x0F) != 0x0F)
+ 282   5                     {
+ 283   6                        row = 2;
+ 284   6                        key_value = P1 & 0x0F;
+ 285   6                     }
+ 286   5                     else
+ 287   5                     {
+ 288   6                        P1 = 0x7F;  //第4列
+ 289   6                        if((P1 & 0x0F) != 0x0F)
+ 290   6                        {
+ 291   7                           row = 3;
+ 292   7                           key_value = P1 & 0x0F;
+ 293   7                        }
+ 294   6                        else
+ 295   6                           return 0;
+ 296   6                     }
+ 297   5                  }
+ 298   4               }
+ 299   3               
+ 300   3               while((P1 & 0x0F) != 0x0F);  //等按键松开
+ 301   3               
+ 302   3               //判断是哪一行
+C51 COMPILER V9.60.7.0   MAIN                                                              11/11/2025 10:28:03 PAGE 6   
+
+ 303   3               if(key_value == 0x0E)
+ 304   3                  col = 0;
+ 305   3               else if(key_value == 0x0D)
+ 306   3                  col = 1;
+ 307   3               else if(key_value == 0x0B)
+ 308   3                  col = 2;
+ 309   3               else if(key_value == 0x07)
+ 310   3                  col = 3;
+ 311   3               else
+ 312   3                  return 0;
+ 313   3                  
+ 314   3               return KeyTable[row][col];
+ 315   3            }
+ 316   2         }
+ 317   1         return 0;
+ 318   1      }
+ 319          
+ 320          void main(void)
+ 321          {
+ 322   1         unsigned char key;
+ 323   1         unsigned char input[16];  //临时输入缓存
+ 324   1         unsigned char input_pos = 0;
+ 325   1         unsigned char display_buf[16];
+ 326   1         long num1 = 0;
+ 327   1         long num2;
+ 328   1         long temp_result;
+ 329   1         unsigned char operator = 0;
+ 330   1         unsigned char state = 0;   //0输入首个数 1输入第二个 2显示结果
+ 331   1         unsigned char i;
+ 332   1      
+ 333   1         init_1602();
+ 334   1         wreg_1602(0x01);
+ 335   1         expr_reset();
+ 336   1         lcd_clear_line(1);
+ 337   1         for(i=0;i<16;i++) input[i]=0;
+ 338   1      
+ 339   1         while(1)
+ 340   1         {
+ 341   2            key = KeyScan();
+ 342   2            if(key == 0)
+ 343   2            {
+ 344   3               continue;
+ 345   3            }
+ 346   2      
+ 347   2            //清除键
+ 348   2            if(key == 'C')
+ 349   2            {
+ 350   3               if(input_pos > 0) {
+ 351   4                  input_pos--;
+ 352   4                  input[input_pos] = 0;
+ 353   4                  expr_backspace();
+ 354   4               } else {
+ 355   4                  wreg_1602(0x01);
+ 356   4                  expr_reset();
+ 357   4                  lcd_clear_line(1);
+ 358   4                  state = 0;
+ 359   4                  num1 = 0;
+ 360   4                  operator = 0;
+ 361   4                  for(i=0;i<16;i++) input[i]=0;
+ 362   4               }
+ 363   3               delay_ms(150);
+ 364   3               continue;
+C51 COMPILER V9.60.7.0   MAIN                                                              11/11/2025 10:28:03 PAGE 7   
+
+ 365   3            }
+ 366   2      
+ 367   2            //数字键
+ 368   2            if(key >= '0' && key <= '9')
+ 369   2            {
+ 370   3               if(input_pos < 16)
+ 371   3               {
+ 372   4                  input[input_pos++] = key;
+ 373   4                  expr_append(key);
+ 374   4               }
+ 375   3            }
+ 376   2            //运算符
+ 377   2            else if(key == '+' || key == '-' || key == '*' || key == '/')
+ 378   2            {
+ 379   3               if(state == 0)
+ 380   3               {
+ 381   4                  if(key == '-' && input_pos == 0)
+ 382   4                  {
+ 383   5                     input[input_pos++] = '-';
+ 384   5                     expr_append('-');
+ 385   5                  }
+ 386   4                  else if(input_pos > 0)
+ 387   4                  {
+ 388   5                     num1 = str_to_num(input, input_pos);
+ 389   5                     operator = key;
+ 390   5                     state = 1;
+ 391   5                     expr_append(key);
+ 392   5                     for(i=0;i<16;i++) input[i]=0;
+ 393   5                     input_pos = 0;
+ 394   5                  }
+ 395   4               }
+ 396   3               else if(state == 1)
+ 397   3               {
+ 398   4                  if(key == '-' && input_pos == 0)
+ 399   4                  {
+ 400   5                     input[input_pos++] = '-';
+ 401   5                     expr_append('-');
+ 402   5                  }
+ 403   4                  else if(input_pos > 0)
+ 404   4                  {
+ 405   5                     num2 = str_to_num(input, input_pos);
+ 406   5                     if(safe_calculate(num1, num2, operator, &temp_result))
+ 407   5                     {
+ 408   6                        num1 = temp_result;
+ 409   6                        operator = key;
+ 410   6                        lcd_clear_line(1);
+ 411   6                        num_to_str(num1, display_buf);
+ 412   6                        lcd_pos(0x40);
+ 413   6                        for(i=0; display_buf[i] != '\0' && i < 16; i++)
+ 414   6                           wdata_1602(display_buf[i]);
+ 415   6      
+ 416   6                        expr_reset();
+ 417   6                        for(i=0; display_buf[i] != '\0' && i < 16; i++)
+ 418   6                           expr_append(display_buf[i]);
+ 419   6                        expr_append(operator);
+ 420   6      
+ 421   6                        for(i=0;i<16;i++) input[i]=0;
+ 422   6                        input_pos = 0;
+ 423   6                     }
+ 424   5                     else
+ 425   5                     {
+ 426   6                        show_err();
+C51 COMPILER V9.60.7.0   MAIN                                                              11/11/2025 10:28:03 PAGE 8   
+
+ 427   6                        state = 0;
+ 428   6                        num1 = 0;
+ 429   6                        operator = 0;
+ 430   6                        for(i=0;i<16;i++) input[i]=0;
+ 431   6                        input_pos = 0;
+ 432   6                        expr_reset();
+ 433   6                     }
+ 434   5                  }
+ 435   4               }
+ 436   3               else if(state == 2)
+ 437   3               {
+ 438   4                  operator = key;
+ 439   4                  state = 1;
+ 440   4                  expr_reset();
+ 441   4                  num_to_str(num1, display_buf);
+ 442   4                  for(i=0; display_buf[i] != '\0' && i < 16; i++)
+ 443   4                     expr_append(display_buf[i]);
+ 444   4                  expr_append(operator);
+ 445   4                  for(i=0;i<16;i++) input[i]=0;
+ 446   4                  input_pos = 0;
+ 447   4               }
+ 448   3            }
+ 449   2            //等于键
+ 450   2            else if(key == '=')
+ 451   2            {
+ 452   3               if(state == 1 && input_pos > 0)
+ 453   3               {
+ 454   4                  num2 = str_to_num(input, input_pos);
+ 455   4                  if(safe_calculate(num1, num2, operator, &temp_result))
+ 456   4                  {
+ 457   5                     num1 = temp_result;
+ 458   5                     state = 2;
+ 459   5                     operator = 0;
+ 460   5                     lcd_clear_line(1);
+ 461   5                     num_to_str(num1, display_buf);
+ 462   5                     lcd_pos(0x40);
+ 463   5                     for(i=0; display_buf[i] != '\0' && i < 16; i++)
+ 464   5                        wdata_1602(display_buf[i]);
+ 465   5      
+ 466   5                     expr_reset();
+ 467   5                     for(i=0; display_buf[i] != '\0' && i < 16; i++)
+ 468   5                        expr_append(display_buf[i]);
+ 469   5      
+ 470   5                     for(i=0;i<16;i++) input[i]=0;
+ 471   5                     input_pos = 0;
+ 472   5                  }
+ 473   4                  else
+ 474   4                  {
+ 475   5                     show_err();
+ 476   5                     state = 0;
+ 477   5                     num1 = 0;
+ 478   5                     operator = 0;
+ 479   5                     for(i=0;i<16;i++) input[i]=0;
+ 480   5                     input_pos = 0;
+ 481   5                     expr_reset();
+ 482   5                  }
+ 483   4               }
+ 484   3            }
+ 485   2      
+ 486   2            delay_ms(180);
+ 487   2         }
+ 488   1      }
+C51 COMPILER V9.60.7.0   MAIN                                                              11/11/2025 10:28:03 PAGE 9   
+
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   2312    ----
+   CONSTANT SIZE    =     16    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     17     108
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

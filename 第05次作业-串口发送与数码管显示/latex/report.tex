@@ -1,0 +1,131 @@
+\documentclass[12pt]{ctexart}
+\usepackage{geometry}
+\geometry{a4paper, top=25mm, bottom=25mm, left=25mm, right=25mm}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array}
+\usepackage{hyperref}
+% 背景水印相关（所有页面）
+\usepackage{background}
+\backgroundsetup{
+    placement=center,
+    angle=0,
+    opacity=0.08,
+    scale=1,
+    contents={\includegraphics[width=0.55\paperwidth]{image/henan.png}}
+}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue
+}
+\setstretch{1.3}
+
+\begin{document}
+% 若某页不需要水印，可在该页前加入 \NoBgThispage
+
+% 封面
+\begin{titlepage}
+    \thispagestyle{empty}
+    \begin{center}
+        \vspace*{1cm}
+        \includegraphics[width=0.25\textwidth]{image/henan.png}\\[1.2cm]
+        {\zihao{-2}\bfseries 河南大学}\\[0.4cm]
+        {\zihao{3}\bfseries 单片机原理课程报告}\\[2.5cm]
+    \end{center}
+    \vfill
+    \begin{center}
+        \renewcommand{\arraystretch}{1.4}
+        \begin{tabular}{>{\centering\arraybackslash}p{5cm} >{\centering\arraybackslash}p{6cm}}
+            课程名称： & 单片机原理 \\
+            学院： &  \\
+            姓名： &  \\
+            学号： &  \\
+            指导老师： & 高伟 \\
+            日期： & \today \\
+        \end{tabular}
+    \end{center}
+    \vspace*{1cm}
+\end{titlepage}
+
+\pagenumbering{Roman}
+\tableofcontents
+\clearpage
+
+\pagenumbering{arabic}
+
+\section{项目背景与目标}
+51单片机具备结构简单、成本低、易于开发等优势，适合用于基础通信实验。为了巩固串行通信原理，本项目设计了由甲机和乙机组成的单向通信系统：甲机通过按键控制发送递增的数据，乙机接收后进行取反处理，并以直观的方式显示。实验目标包括：
+\begin{itemize}
+    \item 掌握单片机串口初始化与数据发送流程；
+    \item 熟悉外部按键输入的消抖及数值更新策略；
+    \item 在接收端实现数据取反以及数码管/LED 显示；
+    \item 完成 Proteus 仿真与线上演示视频制作。
+\end{itemize}
+
+\section{系统方案与硬件设计}
+实验平台采用 STC89C52 单片机最小系统板。甲机与乙机通过串口连接，通信参数为 9600 bps、8 位数据位、无校验位、1 位停止位。甲机外接独立按键作为递增控制，并配备串口监视以便确认发送值；乙机连接 8 位 LED 模块用于显示取反结果。系统规划如图~\ref{fig:system-architecture} 所示。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{image/3.png}
+    \caption{Proteus 仿真搭建图}
+    \label{fig:system-architecture}
+\end{figure}
+
+\section{软件实现}
+\subsection{甲机程序逻辑}
+甲机程序包含定时器初始化、串口配置以及按键扫描逻辑。核心流程如下：
+\begin{enumerate}
+    \item 初始化串口，设置波特率 9600 bps；
+    \item 使用全局变量记录当前发送值（初始为 0x01）；
+    \item 响应按键中断或轮询检测，在确认消抖后将数值加一并回绕至 0x01 至 0xFF 范围；
+    \item 每次按键触发发送当前数值，并在串口调试助手或 LCD 上反馈。
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{image/1.png}
+    \caption{甲机发送端程序代码}
+    \label{fig:sender-code}
+\end{figure}
+
+\subsection{乙机程序逻辑}
+乙机完成串口接收、数据取反及显示刷新。实现步骤包括：
+\begin{enumerate}
+    \item 初始化串口接收中断，保证数据到达后立即处理；
+    \item 获取 8 位数据后执行按位取反（可使用按位异或 0xFF 或求补运算）；
+    \item 将结果送入数码管或 LED 显示驱动函数，动态刷新输出；
+    \item 同时将原始值与取反值记录在串口或屏幕上，便于调试验证。
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{image/2.png}
+    \caption{乙机接收端程序代码}
+    \label{fig:receiver-code}
+\end{figure}
+
+\section{实验现象与结果分析}
+实验中，甲机按键每次按下后发送值递增，当递增至 0xFF 后回到 0x01。乙机成功捕获串口数据并实时取反显示。例如：当甲机发送 0x0F 时，乙机显示 0xF0；当发送 0x55 时，乙机显示 0xAA。Proteus 仿真与实际硬件测试结果一致，验证了程序正确性。
+
+\begin{figure}[H]
+    \centering
+    \href{https://www.bilibili.com/video/BV1HNHLzDEwW}{
+        \includegraphics[width=0.5\textwidth]{image/vedio.png}
+    }
+    \caption{实验演示视频封面}
+    \label{fig:video-cover}
+\end{figure}
+
+完整演示视频已发布于哔哩哔哩，链接如下：
+\begin{center}
+    \href{https://www.bilibili.com/video/BV1HNHLzDEwW}{\textbf{课程作业 | 51 单片机单向通信}}
+\end{center}
+
+\section{结论与心得}
+通过本次实验，我进一步理解了串行通信的数据格式与握手流程，掌握了按键输入与发送值管理的细节。同时在乙机取反显示环节，熟悉了 7 段数码管的编码方式与刷新策略。Proteus 仿真帮助快速定位接线及逻辑问题，而视频制作强化了表达与记录能力。后续可尝试加入双向通信与 CRC 校验等功能，提升系统的可靠性与扩展性。
+
+\end{document}

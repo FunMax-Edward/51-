@@ -1,0 +1,24 @@
+\contentsline {section}{\numberline {1}摘要}{2}{section.1}%
+\contentsline {section}{\numberline {2}设计任务与要求}{2}{section.2}%
+\contentsline {subsection}{\numberline {2.1}设计任务}{2}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}功能要求}{2}{subsection.2.2}%
+\contentsline {section}{\numberline {3}系统硬件设计}{2}{section.3}%
+\contentsline {subsection}{\numberline {3.1}主控 MCU 最小系统}{2}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}按键输入模块}{2}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}LED 输出模块}{3}{subsection.3.3}%
+\contentsline {section}{\numberline {4}系统软件设计}{3}{section.4}%
+\contentsline {subsection}{\numberline {4.1}程序总体流程}{3}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}按键扫描与处理}{4}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}LED 驱动与索引映射}{4}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}模式处理模块}{4}{subsection.4.4}%
+\contentsline {paragraph}{模式0：单个 LED 流水（对应图~\ref {fig:mode0})}{4}{paragraph*.4}%
+\contentsline {paragraph}{模式1：全部 LED 同步闪烁（对应图~\ref {fig:mode1})}{5}{paragraph*.6}%
+\contentsline {paragraph}{模式2：两端向中间汇集（对应图~\ref {fig:mode2})}{5}{paragraph*.8}%
+\contentsline {subsection}{\numberline {4.5}延时模块}{6}{subsection.4.5}%
+\contentsline {section}{\numberline {5}仿真与调试}{6}{section.5}%
+\contentsline {section}{\numberline {6}总结与展望}{6}{section.6}%
+\contentsline {section}{\numberline {7}实物演示视频}{6}{section.7}%
+\contentsline {section}{\numberline {A}附录：关键源代码片段}{7}{appendix.A}%
+\contentsline {subsection}{\numberline {A.1}主程序循环}{7}{subsection.A.1}%
+\contentsline {subsection}{\numberline {A.2}按键扫描处理}{8}{subsection.A.2}%
+\contentsline {subsection}{\numberline {A.3}模式0：单个LED流水}{8}{subsection.A.3}%

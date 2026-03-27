@@ -1,0 +1,461 @@
+A51 MACRO ASSEMBLER  MAIN                                                                 09/16/2025 20:23:08 PAGE     1
+
+
+MACRO ASSEMBLER A51 V8.2.7.0
+OBJECT MODULE PLACED IN .\Objects\main.obj
+ASSEMBLER INVOKED BY: C:\Program Files\Keilc51\C51\BIN\A51.EXE main.a51 SET(SMALL) DEBUG PRINT(.\Listings\main.lst) OBJE
+                      CT(.\Objects\main.obj) EP
+
+LOC  OBJ            LINE     SOURCE
+
+                       1     ;===============================================================================
+                       2     ; 流水灯控制程序 - AT89C51
+                       3     ; 作者: 张凡
+                       4     ; 日期: 2025-09-16
+                       5     ; 功能: 控制9个LED实现3种流水灯模式，通过3个按键控制
+                       6     ;===============================================================================
+                       7     
+                       8     ;===============================================================================
+                       9     ; 数据存储区定义 (使用内部RAM)
+                      10     ;===============================================================================
+                      11     ; 系统状态变量 - 使用内部RAM地址
+  0020                12     SYSTEM_STATE    EQU  20H    ; 系统状态: 0=停止, 1=运行
+  0021                13     CURRENT_MODE    EQU  21H    ; 当前模式: 0,1,2
+  0022                14     FLOW_DIRECTION  EQU  22H    ; 流水方向: 0=右移, 1=左移 (仅模式0有效)
+  0023                15     CURRENT_POS     EQU  23H    ; 当前LED位置 (模式0使用)
+  0024                16     BLINK_STATE     EQU  24H    ; 闪烁状态 (模式1使用)
+  0025                17     GATHER_STEP     EQU  25H    ; 汇集步数 (模式2使用)
+                      18     
+                      19     ; 按键处理变量
+  0026                20     KEY_PREV_STATE1 EQU  26H    ; 按键1前一状态
+  0027                21     KEY_PREV_STATE2 EQU  27H    ; 按键2前一状态  
+  0028                22     KEY_PREV_STATE3 EQU  28H    ; 按键3前一状态
+  0029                23     DELAY_COUNT1    EQU  29H    ; 延时计数器1
+  002A                24     DELAY_COUNT2    EQU  2AH    ; 延时计数器2
+                      25     
+                      26     ;===============================================================================
+                      27     ; 程序代码段
+                      28     ;===============================================================================
+0000                  29             ORG     0000H       ; 程序起始地址
+0000 020003           30             LJMP    MAIN
+                      31     
+                      32     ;===============================================================================
+                      33     ; 主程序
+                      34     ;===============================================================================
+0003                  35     MAIN:
+                      36             ; 初始化系统
+0003 1129             37             CALL    INIT_SYSTEM
+                      38             
+0005                  39     MAIN_LOOP:
+                      40             ; 检测按键
+0005 1198             41             CALL    SCAN_KEYS
+                      42             
+                      43             ; 如果系统运行，执行对应模式的流水灯
+0007 E520             44             MOV     A, SYSTEM_STATE
+0009 60FA             45             JZ      MAIN_LOOP   ; 系统停止，继续检测按键
+                      46             
+                      47             ; 根据当前模式执行相应的流水灯程序
+000B E521             48             MOV     A, CURRENT_MODE
+000D 600C             49             JZ      MODE0_EXEC  ; 模式0
+000F B40103           50             CJNE    A, #1, CHECK_MODE2
+0012 02001F           51             LJMP    MODE1_EXEC  ; 模式1
+                      52             
+0015                  53     CHECK_MODE2:
+0015 B402ED           54             CJNE    A, #2, MAIN_LOOP
+0018 020023           55             LJMP    MODE2_EXEC  ; 模式2
+                      56             
+001B                  57     MODE0_EXEC:
+A51 MACRO ASSEMBLER  MAIN                                                                 09/16/2025 20:23:08 PAGE     2
+
+001B 11E9             58             CALL    MODE0_SINGLE_LED
+001D 8006             59             SJMP    DELAY_AND_LOOP
+                      60             
+001F                  61     MODE1_EXEC:
+001F 3112             62             CALL    MODE1_ALL_BLINK
+0021 8002             63             SJMP    DELAY_AND_LOOP
+                      64             
+0023                  65     MODE2_EXEC:
+0023 3132             66             CALL    MODE2_GATHER
+                      67             
+0025                  68     DELAY_AND_LOOP:
+0025 3167             69             CALL    DELAY_500MS ; 延时500ms
+0027 80DC             70             SJMP    MAIN_LOOP
+                      71     
+                      72     ;===============================================================================
+                      73     ; 系统初始化
+                      74     ;===============================================================================
+0029                  75     INIT_SYSTEM:
+                      76             ; 清除所有LED
+0029 1147             77             CALL    CLEAR_ALL_LEDS
+                      78             
+                      79             ; 初始化系统状态
+002B 752000           80             MOV     SYSTEM_STATE, #0    ; 系统初始为停止状态
+002E 752100           81             MOV     CURRENT_MODE, #0    ; 初始模式0
+0031 752200           82             MOV     FLOW_DIRECTION, #0  ; 初始方向：右移
+0034 752300           83             MOV     CURRENT_POS, #0     ; 初始LED位置
+0037 752400           84             MOV     BLINK_STATE, #0     ; 初始闪烁状态
+003A 752500           85             MOV     GATHER_STEP, #0     ; 初始汇集步数
+                      86             
+                      87             ; 初始化按键状态（假设按键未按下时为高电平）
+003D 7526FF           88             MOV     KEY_PREV_STATE1, #0FFH
+0040 7527FF           89             MOV     KEY_PREV_STATE2, #0FFH
+0043 7528FF           90             MOV     KEY_PREV_STATE3, #0FFH
+                      91             
+0046 22               92             RET
+                      93     
+                      94     ;===============================================================================
+                      95     ; 清除所有LED
+                      96     ;===============================================================================
+0047                  97     CLEAR_ALL_LEDS:
+0047 7580FF           98             MOV     P0, #0FFH       ; P0口设为高电平（LED熄灭）
+004A C2A0             99             CLR     P2.0    ; LED3
+004C C2A3            100             CLR     P2.3    ; LED4
+004E C2A6            101             CLR     P2.6    ; LED5
+0050 C2B0            102             CLR     P3.0    ; LED6
+0052 C2B3            103             CLR     P3.3    ; LED7
+0054 C2B6            104             CLR     P3.6    ; LED8
+0056 22              105             RET
+                     106     
+                     107     ;===============================================================================
+                     108     ; 点亮指定位置的LED
+                     109     ; 输入: A = LED位置 (0-8)
+                     110     ;===============================================================================
+0057                 111     LIGHT_LED:
+0057 C0E0            112             PUSH    ACC
+                     113             
+                     114             ; 先清除所有LED
+0059 1147            115             CALL    CLEAR_ALL_LEDS
+                     116             
+                     117             ; 根据位置点亮对应LED
+005B B40004          118             CJNE    A, #0, CHECK_LED1
+005E C280            119             CLR     P0.0    ; LED0 (P0口用CLR点亮)
+0060 8033            120             SJMP    LED_EXIT
+                     121             
+0062                 122     CHECK_LED1:
+0062 B40104          123             CJNE    A, #1, CHECK_LED2
+A51 MACRO ASSEMBLER  MAIN                                                                 09/16/2025 20:23:08 PAGE     3
+
+0065 C283            124             CLR     P0.3    ; LED1 (P0口用CLR点亮)
+0067 802C            125             SJMP    LED_EXIT
+                     126             
+0069                 127     CHECK_LED2:
+0069 B40204          128             CJNE    A, #2, CHECK_LED3
+006C C286            129             CLR     P0.6    ; LED2 (P0口用CLR点亮)
+006E 8025            130             SJMP    LED_EXIT
+                     131             
+0070                 132     CHECK_LED3:
+0070 B40304          133             CJNE    A, #3, CHECK_LED4
+0073 D2A0            134             SETB    P2.0    ; LED3
+0075 801E            135             SJMP    LED_EXIT
+                     136             
+0077                 137     CHECK_LED4:
+0077 B40404          138             CJNE    A, #4, CHECK_LED5
+007A D2A3            139             SETB    P2.3    ; LED4
+007C 8017            140             SJMP    LED_EXIT
+                     141             
+007E                 142     CHECK_LED5:
+007E B40504          143             CJNE    A, #5, CHECK_LED6
+0081 D2A6            144             SETB    P2.6    ; LED5
+0083 8010            145             SJMP    LED_EXIT
+                     146             
+0085                 147     CHECK_LED6:
+0085 B40604          148             CJNE    A, #6, CHECK_LED7
+0088 D2B0            149             SETB    P3.0    ; LED6
+008A 8009            150             SJMP    LED_EXIT
+                     151             
+008C                 152     CHECK_LED7:
+008C B40704          153             CJNE    A, #7, CHECK_LED8
+008F D2B3            154             SETB    P3.3    ; LED7
+0091 8002            155             SJMP    LED_EXIT
+                     156             
+0093                 157     CHECK_LED8:
+0093 D2B6            158             SETB    P3.6    ; LED8
+                     159     
+0095                 160     LED_EXIT:
+0095 D0E0            161             POP     ACC
+0097 22              162             RET
+                     163     
+                     164     ;===============================================================================
+                     165     ; 按键扫描处理 (简化版本)
+                     166     ;===============================================================================
+0098                 167     SCAN_KEYS:
+                     168             ; 检测P1.0按键 (启动/暂停)
+0098 20900F          169             JB      P1.0, CHECK_KEY1_RELEASE
+                     170             ; 按键按下
+009B E526            171             MOV     A, KEY_PREV_STATE1
+009D 600E            172             JZ      CHECK_KEY_DIR   ; 上次已经按下，跳过
+                     173             ; 按键第一次按下，切换系统状态
+009F E520            174             MOV     A, SYSTEM_STATE
+00A1 6401            175             XRL     A, #01H         ; 切换bit0
+00A3 F520            176             MOV     SYSTEM_STATE, A
+00A5 752600          177             MOV     KEY_PREV_STATE1, #0
+00A8 8003            178             SJMP    CHECK_KEY_DIR
+                     179     
+00AA                 180     CHECK_KEY1_RELEASE:
+                     181             ; 按键释放
+00AA 752601          182             MOV     KEY_PREV_STATE1, #1
+                     183     
+00AD                 184     CHECK_KEY_DIR:
+                     185             ; 检测P1.2按键 (方向切换) - 仅在模式0有效
+00AD E521            186             MOV     A, CURRENT_MODE
+00AF 7015            187             JNZ     CHECK_KEY_MODE  ; 不是模式0，跳过方向检测
+                     188             
+00B1 20920F          189             JB      P1.2, CHECK_KEY2_RELEASE
+A51 MACRO ASSEMBLER  MAIN                                                                 09/16/2025 20:23:08 PAGE     4
+
+                     190             ; 按键按下
+00B4 E527            191             MOV     A, KEY_PREV_STATE2
+00B6 600E            192             JZ      CHECK_KEY_MODE   ; 上次已经按下，跳过
+                     193             ; 按键第一次按下，切换方向
+00B8 E522            194             MOV     A, FLOW_DIRECTION
+00BA 6401            195             XRL     A, #01H         ; 切换bit0
+00BC F522            196             MOV     FLOW_DIRECTION, A
+00BE 752700          197             MOV     KEY_PREV_STATE2, #0
+00C1 8003            198             SJMP    CHECK_KEY_MODE
+                     199     
+00C3                 200     CHECK_KEY2_RELEASE:
+                     201             ; 按键释放
+00C3 752701          202             MOV     KEY_PREV_STATE2, #1
+                     203     
+00C6                 204     CHECK_KEY_MODE:
+                     205             ; 检测P1.4按键 (模式切换)
+00C6 20941C          206             JB      P1.4, CHECK_KEY3_RELEASE
+                     207             ; 按键按下
+00C9 E528            208             MOV     A, KEY_PREV_STATE3
+00CB 601B            209             JZ      SCAN_KEYS_EXIT   ; 上次已经按下，跳过
+                     210             ; 按键第一次按下，切换模式
+00CD E521            211             MOV     A, CURRENT_MODE
+00CF 04              212             INC     A
+00D0 B40302          213             CJNE    A, #3, MODE_NO_OVERFLOW
+00D3 7400            214             MOV     A, #0              ; 溢出回到模式0
+00D5                 215     MODE_NO_OVERFLOW:
+00D5 F521            216             MOV     CURRENT_MODE, A
+                     217             ; 重置相关状态
+00D7 752300          218             MOV     CURRENT_POS, #0
+00DA 752400          219             MOV     BLINK_STATE, #0
+00DD 752500          220             MOV     GATHER_STEP, #0
+00E0 752800          221             MOV     KEY_PREV_STATE3, #0
+00E3 8003            222             SJMP    SCAN_KEYS_EXIT
+                     223     
+00E5                 224     CHECK_KEY3_RELEASE:
+                     225             ; 按键释放
+00E5 752801          226             MOV     KEY_PREV_STATE3, #1
+                     227     
+00E8                 228     SCAN_KEYS_EXIT:
+00E8 22              229             RET
+                     230     
+                     231     ;===============================================================================
+                     232     ; 模式0: 单个LED流水
+                     233     ;===============================================================================
+00E9                 234     MODE0_SINGLE_LED:
+00E9 E523            235             MOV     A, CURRENT_POS
+00EB 1157            236             CALL    LIGHT_LED
+                     237             
+                     238             ; 根据方向更新位置
+00ED E522            239             MOV     A, FLOW_DIRECTION
+00EF 6010            240             JZ      FLOW_RIGHT      ; 0=右移
+                     241             
+                     242             ; 左移
+00F1 E523            243             MOV     A, CURRENT_POS
+00F3 6004            244             JZ      REVERSE_TO_RIGHT ; 到达左边界，反向
+00F5 14              245             DEC     A
+00F6 F523            246             MOV     CURRENT_POS, A
+00F8 22              247             RET
+                     248     
+00F9                 249     REVERSE_TO_RIGHT:
+00F9 752200          250             MOV     FLOW_DIRECTION, #0
+00FC 7401            251             MOV     A, #1
+00FE F523            252             MOV     CURRENT_POS, A
+0100 22              253             RET
+                     254     
+0101                 255     FLOW_RIGHT:
+A51 MACRO ASSEMBLER  MAIN                                                                 09/16/2025 20:23:08 PAGE     5
+
+                     256             ; 右移
+0101 E523            257             MOV     A, CURRENT_POS
+0103 B40808          258             CJNE    A, #8, CONTINUE_RIGHT
+                     259             ; 到达右边界，反向
+0106 752201          260             MOV     FLOW_DIRECTION, #1
+0109 7407            261             MOV     A, #7
+010B F523            262             MOV     CURRENT_POS, A
+010D 22              263             RET
+                     264     
+010E                 265     CONTINUE_RIGHT:
+010E 04              266             INC     A
+010F F523            267             MOV     CURRENT_POS, A
+0111 22              268             RET
+                     269     
+                     270     ;===============================================================================
+                     271     ; 模式1: 全部LED同步闪烁
+                     272     ;===============================================================================
+0112                 273     MODE1_ALL_BLINK:
+0112 E524            274             MOV     A, BLINK_STATE
+0114 6006            275             JZ      TURN_ON_ALL
+                     276             
+                     277             ; 关闭所有LED
+0116 1147            278             CALL    CLEAR_ALL_LEDS
+0118 752400          279             MOV     BLINK_STATE, #0
+011B 22              280             RET
+                     281     
+011C                 282     TURN_ON_ALL:
+                     283             ; 点亮所有LED
+011C C280            284             CLR     P0.0    ; LED0 (P0口用CLR点亮)
+011E C283            285             CLR     P0.3    ; LED1 (P0口用CLR点亮)
+0120 C286            286             CLR     P0.6    ; LED2 (P0口用CLR点亮)
+0122 D2A0            287             SETB    P2.0    ; LED3
+0124 D2A3            288             SETB    P2.3    ; LED4
+0126 D2A6            289             SETB    P2.6    ; LED5
+0128 D2B0            290             SETB    P3.0    ; LED6
+012A D2B3            291             SETB    P3.3    ; LED7
+012C D2B6            292             SETB    P3.6    ; LED8
+012E 752401          293             MOV     BLINK_STATE, #1
+0131 22              294             RET
+                     295     
+                     296     ;===============================================================================
+                     297     ; 模式2: 两端LED向中间汇集
+                     298     ;===============================================================================
+0132                 299     MODE2_GATHER:
+0132 E525            300             MOV     A, GATHER_STEP
+                     301             
+                     302             ; 清除所有LED
+0134 1147            303             CALL    CLEAR_ALL_LEDS
+                     304             
+                     305             ; 根据汇集步数点亮对应LED
+0136 B40006          306             CJNE    A, #0, CHECK_STEP1
+0139 C280            307             CLR     P0.0    ; LED0 (P0口用CLR点亮)
+013B D2B6            308             SETB    P3.6    ; LED8
+013D 801D            309             SJMP    UPDATE_GATHER_STEP
+                     310     
+013F                 311     CHECK_STEP1:
+013F B40106          312             CJNE    A, #1, CHECK_STEP2
+0142 C283            313             CLR     P0.3    ; LED1 (P0口用CLR点亮)
+0144 D2B3            314             SETB    P3.3    ; LED7
+0146 8014            315             SJMP    UPDATE_GATHER_STEP
+                     316     
+0148                 317     CHECK_STEP2:
+0148 B40206          318             CJNE    A, #2, CHECK_STEP3
+014B C286            319             CLR     P0.6    ; LED2 (P0口用CLR点亮)
+014D D2B0            320             SETB    P3.0    ; LED6
+014F 800B            321             SJMP    UPDATE_GATHER_STEP
+A51 MACRO ASSEMBLER  MAIN                                                                 09/16/2025 20:23:08 PAGE     6
+
+                     322     
+0151                 323     CHECK_STEP3:
+0151 B40306          324             CJNE    A, #3, CHECK_STEP4
+0154 D2A0            325             SETB    P2.0    ; LED3
+0156 D2A6            326             SETB    P2.6    ; LED5
+0158 8002            327             SJMP    UPDATE_GATHER_STEP
+                     328     
+015A                 329     CHECK_STEP4:
+                     330             ; 最后一步，点亮中间LED
+015A D2A3            331             SETB    P2.3    ; LED4
+                     332     
+015C                 333     UPDATE_GATHER_STEP:
+015C E525            334             MOV     A, GATHER_STEP
+015E 04              335             INC     A
+015F B40502          336             CJNE    A, #5, NO_GATHER_RESET
+0162 7400            337             MOV     A, #0           ; 重置汇集步数
+0164                 338     NO_GATHER_RESET:
+0164 F525            339             MOV     GATHER_STEP, A
+0166 22              340             RET
+                     341     
+                     342     ;===============================================================================
+                     343     ; 延时函数 - 约1.5秒（增加延时）
+                     344     ;===============================================================================
+0167                 345     DELAY_500MS:
+0167 7D0F            346             MOV     R5, #15         ; 最外层循环15次
+0169                 347     DELAY_OUTER_LOOP:
+0169 7E0A            348             MOV     R6, #10         ; 外层循环10次
+016B                 349     DELAY_100MS_LOOP:
+016B 7FC8            350             MOV     R7, #200        ; 内层循环200次
+016D                 351     DELAY_500US_LOOP:
+016D 00              352             NOP
+016E 00              353             NOP
+016F 00              354             NOP
+0170 00              355             NOP
+0171 00              356             NOP
+0172 00              357             NOP
+0173 00              358             NOP
+0174 00              359             NOP
+0175 DFF6            360             DJNZ    R7, DELAY_500US_LOOP
+0177 DEF2            361             DJNZ    R6, DELAY_100MS_LOOP
+0179 DDEE            362             DJNZ    R5, DELAY_OUTER_LOOP
+017B 22              363             RET
+                     364     
+                     365             END
+A51 MACRO ASSEMBLER  MAIN                                                                 09/16/2025 20:23:08 PAGE     7
+
+SYMBOL TABLE LISTING
+------ ----- -------
+
+
+N A M E             T Y P E  V A L U E   ATTRIBUTES
+
+ACC. . . . . . . .  D ADDR   00E0H   A   
+BLINK_STATE. . . .  N NUMB   0024H   A   
+CHECK_KEY1_RELEASE  C ADDR   00AAH   A   
+CHECK_KEY2_RELEASE  C ADDR   00C3H   A   
+CHECK_KEY3_RELEASE  C ADDR   00E5H   A   
+CHECK_KEY_DIR. . .  C ADDR   00ADH   A   
+CHECK_KEY_MODE . .  C ADDR   00C6H   A   
+CHECK_LED1 . . . .  C ADDR   0062H   A   
+CHECK_LED2 . . . .  C ADDR   0069H   A   
+CHECK_LED3 . . . .  C ADDR   0070H   A   
+CHECK_LED4 . . . .  C ADDR   0077H   A   
+CHECK_LED5 . . . .  C ADDR   007EH   A   
+CHECK_LED6 . . . .  C ADDR   0085H   A   
+CHECK_LED7 . . . .  C ADDR   008CH   A   
+CHECK_LED8 . . . .  C ADDR   0093H   A   
+CHECK_MODE2. . . .  C ADDR   0015H   A   
+CHECK_STEP1. . . .  C ADDR   013FH   A   
+CHECK_STEP2. . . .  C ADDR   0148H   A   
+CHECK_STEP3. . . .  C ADDR   0151H   A   
+CHECK_STEP4. . . .  C ADDR   015AH   A   
+CLEAR_ALL_LEDS . .  C ADDR   0047H   A   
+CONTINUE_RIGHT . .  C ADDR   010EH   A   
+CURRENT_MODE . . .  N NUMB   0021H   A   
+CURRENT_POS. . . .  N NUMB   0023H   A   
+DELAY_100MS_LOOP .  C ADDR   016BH   A   
+DELAY_500MS. . . .  C ADDR   0167H   A   
+DELAY_500US_LOOP .  C ADDR   016DH   A   
+DELAY_AND_LOOP . .  C ADDR   0025H   A   
+DELAY_COUNT1 . . .  N NUMB   0029H   A   
+DELAY_COUNT2 . . .  N NUMB   002AH   A   
+DELAY_OUTER_LOOP .  C ADDR   0169H   A   
+FLOW_DIRECTION . .  N NUMB   0022H   A   
+FLOW_RIGHT . . . .  C ADDR   0101H   A   
+GATHER_STEP. . . .  N NUMB   0025H   A   
+INIT_SYSTEM. . . .  C ADDR   0029H   A   
+KEY_PREV_STATE1. .  N NUMB   0026H   A   
+KEY_PREV_STATE2. .  N NUMB   0027H   A   
+KEY_PREV_STATE3. .  N NUMB   0028H   A   
+LED_EXIT . . . . .  C ADDR   0095H   A   
+LIGHT_LED. . . . .  C ADDR   0057H   A   
+MAIN . . . . . . .  C ADDR   0003H   A   
+MAIN_LOOP. . . . .  C ADDR   0005H   A   
+MODE0_EXEC . . . .  C ADDR   001BH   A   
+MODE0_SINGLE_LED .  C ADDR   00E9H   A   
+MODE1_ALL_BLINK. .  C ADDR   0112H   A   
+MODE1_EXEC . . . .  C ADDR   001FH   A   
+MODE2_EXEC . . . .  C ADDR   0023H   A   
+MODE2_GATHER . . .  C ADDR   0132H   A   
+MODE_NO_OVERFLOW .  C ADDR   00D5H   A   
+NO_GATHER_RESET. .  C ADDR   0164H   A   
+P0 . . . . . . . .  D ADDR   0080H   A   
+P1 . . . . . . . .  D ADDR   0090H   A   
+P2 . . . . . . . .  D ADDR   00A0H   A   
+P3 . . . . . . . .  D ADDR   00B0H   A   
+REVERSE_TO_RIGHT .  C ADDR   00F9H   A   
+SCAN_KEYS. . . . .  C ADDR   0098H   A   
+SCAN_KEYS_EXIT . .  C ADDR   00E8H   A   
+SYSTEM_STATE . . .  N NUMB   0020H   A   
+TURN_ON_ALL. . . .  C ADDR   011CH   A   
+UPDATE_GATHER_STEP  C ADDR   015CH   A   
+A51 MACRO ASSEMBLER  MAIN                                                                 09/16/2025 20:23:08 PAGE     8
+
+
+
+REGISTER BANK(S) USED: 0 
+
+
+ASSEMBLY COMPLETE.  0 WARNING(S), 0 ERROR(S)

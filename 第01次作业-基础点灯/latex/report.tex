@@ -1,0 +1,58 @@
+\documentclass[12pt,a4paper]{ctexart}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue,
+  pdftitle={第01次作业-基础点灯实验报告},
+  pdfauthor={}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{单片机原理实验报告}
+\rhead{第01次作业}
+\cfoot{\thepage}
+
+\title{第01次作业-基础点灯实验报告}
+\author{}
+\date{\today}
+
+\begin{document}
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}
+  {\LARGE 单片机原理课程实验报告\\[1.2cm]}
+  {\Huge\bfseries 第01次作业：基础点灯\\[2cm]}
+  \begin{tabular}{rl}
+    学生姓名： &  \\
+    学号： &  \\
+    年级： &  \\
+    指导教师： & 高伟 \\
+    日期： & \today \\
+  \end{tabular}
+  \vfill
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{实验目标}
+掌握 51 单片机 I/O 口基础配置与 LED 点亮控制。
+
+\section{硬件连接}
+使用单片机最小系统与 LED 指示灯电路，通过端口电平实现发光控制。
+
+\section{程序逻辑}
+完成端口初始化、循环输出与基础延时控制。
+
+\section{实验结果}
+仿真中 LED 可按预期点亮与切换。
+
+\section{总结}
+完成了课程最基础的单片机点灯实验，为后续作业打下基础。
+
+\end{document}

@@ -1,0 +1,11 @@
+\contentsline {section}{\numberline {1}实验目的}{1}{section.1}%
+\contentsline {section}{\numberline {2}实验原理与方案}{1}{section.2}%
+\contentsline {paragraph}{逻辑判定}{1}{Item.3}%
+\contentsline {section}{\numberline {3}硬件连接}{1}{section.3}%
+\contentsline {section}{\numberline {4}软件设计}{1}{section.4}%
+\contentsline {subsection}{\numberline {4.1}流程概述}{1}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}关键实现要点}{2}{subsection.4.2}%
+\contentsline {section}{\numberline {5}Proteus 仿真}{2}{section.5}%
+\contentsline {section}{\numberline {6}核心代码片段}{3}{section.6}%
+\contentsline {section}{\numberline {7}实验结果与分析}{4}{section.7}%
+\contentsline {section}{\numberline {8}思考与总结}{4}{section.8}%

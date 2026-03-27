@@ -1,0 +1,43 @@
+A51 MACRO ASSEMBLER  MAIN                                                                 09/12/2025 15:20:22 PAGE     1
+
+
+MACRO ASSEMBLER A51 V8.2.7.0
+OBJECT MODULE PLACED IN .\Objects\main.obj
+ASSEMBLER INVOKED BY: C:\Program Files\Keilc51\C51\BIN\A51.EXE main.a51 SET(SMALL) DEBUG PRINT(.\Listings\main.lst) OBJE
+                      CT(.\Objects\main.obj) EP
+
+LOC  OBJ            LINE     SOURCE
+
+                       1     ; Example 2-10
+                       2     
+                       3     ; Examining the stack, show the contents of the register and SP 
+                       4     ; after execution of the following instructions. All value are in hex.
+                       5     
+0000                   6     ORG 0000H         ; 指定代码从0地址开始
+                       7     
+0000 75815F            8     MOV SP, #5FH      ; make RAM location 60H first stack location
+0003 7A25              9     MOV R2, #25H
+0005 7912             10     MOV R1, #12H
+0007 7CF3             11     MOV R4, #0F3H
+0009 C002             12     PUSH 2            ; PUSH R2
+000B C001             13     PUSH 1            ; PUSH R1
+000D C004             14     PUSH 4            ; PUSH R4
+                      15     
+000F 80FE             16     SJMP $            ; 无限循环，防止程序跑飞
+                      17     
+                      18     END               ; 告诉编译器这是程序的结尾
+A51 MACRO ASSEMBLER  MAIN                                                                 09/12/2025 15:20:22 PAGE     2
+
+SYMBOL TABLE LISTING
+------ ----- -------
+
+
+N A M E             T Y P E  V A L U E   ATTRIBUTES
+
+SP . . . . . . . .  D ADDR   0081H   A   
+
+
+REGISTER BANK(S) USED: 0 
+
+
+ASSEMBLY COMPLETE.  0 WARNING(S), 0 ERROR(S)

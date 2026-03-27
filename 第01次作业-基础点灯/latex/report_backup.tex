@@ -1,0 +1,404 @@
+﻿\documentclass[12pt,a4paper]{article}
+\usepackage[fontset=none]{ctex} % 鏀寔涓枃
+% 璁剧疆鎬濇簮瀹嬩綋
+\setCJKmainfont{Source Han Serif SC}
+\setCJKsansfont{Source Han Serif SC}
+\setCJKmonofont{Source Han Serif SC}
+\usepackage{geometry} % 椤甸潰甯冨眬
+\usepackage{g\begin{center}
+\includegraphics[width=0.7\textwidth]{./image/kunlunboli.\begin{center}
+\includegraphics[width=0.8\textwidth]{./image/weixingtongxin.jpg}
+\end{center>}
+\end{center}hicx} % 鍥剧墖
+\usepackage{xcolor} % 棰滆壊
+\usepackage{titlesec} % 鏍囬鏍煎紡
+\usepackage{enumitem} % 鍒楄〃
+\usepackage{hyperref} % 瓒呴摼鎺?
+\usepackage{fancyhdr} % 椤电湁椤佃剼
+\usepackage{eso-pic} % 鑳屾櫙姘村嵃
+\usepackage{tcolorbox} % 褰╄壊鏂囨湰妗?
+\usepackage{listings} % 浠ｇ爜
+\usepackage{float} % 鎺у埗娴姩浣?
+\usepackage{array} % 琛ㄦ牸
+\usepackage{booktabs} % 涓夌嚎琛?
+\usepackage{longtable} % 闀胯〃鏍?
+\usepackage{placeins} % 娣诲姞FloatBarrier鍛戒护鏉ユ帶鍒舵诞鍔ㄤ綋浣嶇疆
+
+% 浼樺寲娴姩浣撹缃互鍑忓皯椤甸潰闂寸殑绌虹櫧
+\renewcommand{\floatpagefraction}{0.7} % 娴姩椤垫墍鍏佽鐨勬渶灏忔诞鍔ㄤ綋姣斾緥
+\renewcommand{\textfraction}{0.1} % 鏂囨湰椤靛厑璁哥殑鏈€灏忔枃鏈瘮渚?
+\renewcommand{\topfraction}{0.9} % 椤甸潰椤堕儴娴姩浣撶殑鏈€澶ф瘮渚?
+\renewcommand{\bottomfraction}{0.9} % 椤甸潰搴曢儴娴姩浣撶殑鏈€澶ф瘮渚?
+
+% 椤甸潰璁剧疆
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\setlength{\headheight}{15pt}
+
+% 鍥剧墖璺緞
+\graphicspath{{./image/}}
+
+% 棰滆壊瀹氫箟
+\definecolor{titlered}{RGB}{225,30,30}
+\definecolor{sectionred}{RGB}{225,30,30}
+\definecolor{linkcolor}{RGB}{0,90,175}
+
+% 瓒呴摼鎺ラ鑹?
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkcolor,
+    filecolor=linkcolor,
+    urlcolor=linkcolor,
+}
+
+% 璁剧疆绔犺妭鏍囬鏍峰紡锛堝甫褰╄壊缂栧彿寰界珷+涓嬪垝绾匡級
+\titleformat{\section}
+{\normalfont\Large\bfseries}
+{\colorbox{sectionred}{\textcolor{white}{\thesection}}}
+{0.5em}
+{\color{black}}[{\titlerule[0.8pt]}]
+
+\titleformat{\subsection}
+{\normalfont\large\bfseries}
+{\colorbox{sectionred!80}{\textcolor{white}{\thesubsection}}}
+{0.5em}
+{\color{black}}
+
+\titleformat{\subsubsection}
+{\normalfont\normalsize\bfseries}
+{\colorbox{sectionred!60}{\textcolor{white}{\thesubsubsection}}}
+{0.5em}
+{\color{black}}
+
+% 椤电湁椤佃剼璁剧疆
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{鍗庝负Mate 60 Pro+纭欢鎶€鏈垎鏋愭姤鍛妢
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% 璁剧疆姘村嵃
+\usepackage{tikz}
+
+\newcommand{\watermark}{
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[opacity=0.05] at (current page.center) 
+      {\includegraphics[width=0.4\paperwidth]{henan.png}};
+  \end{tikzpicture}
+}
+
+\begin{document}
+
+% 浣跨敤鑳屾櫙
+\AddToShipoutPictureBG{\watermark}
+
+% 灏侀潰椤?
+\begin{titlepage}
+\begin{center}
+  % Logo椤堕儴灞呬腑
+  \includegraphics[width=0.15\textwidth]{henan.png}\\[1cm]
+  % 涓绘爣棰?
+  {\Huge\bfseries\color{titlered} 鍗庝负Mate 60 Pro+纭欢鎶€鏈垎鏋愭姤鍛妢\\[1.5cm]
+  % 鍓爣棰?
+  {\Large 鍗曠墖鏈哄師鐞嗚绋嬩綔涓殅\\[2cm]
+  
+  % 浜у搧鍥剧墖
+  \includegraphics[width=0.6\textwidth]{Huawei-Mate-60-ProPLUS.jpg}\\[2cm]
+\end{center}
+
+\vfill
+
+% 搴曢儴淇℃伅琛ㄦ牸锛屽眳涓樉绀?
+\begin{center}
+\Large
+\begin{tabular}{rl}
+\textbf{璇剧▼鍚嶇О锛殅 & 鍗曠墖鏈哄師鐞嗚绋嬩綔涓?\\[0.5cm]
+\textbf{瀛︽牎锛殅 & 娌冲崡澶у杩堥樋瀵嗗闄?\\[0.5cm]
+\textbf{涓撲笟锛殅 & 鐢靛瓙淇℃伅绉戝涓庢妧鏈?\\[0.5cm]
+\textbf{濮撳悕锛殅 & 寮犲嚒 \\[0.5cm]
+\textbf{瀛﹀彿锛殅 &  \\[0.5cm]
+\textbf{鏃ユ湡锛殅 & 2025骞?鏈?5鏃?\\
+\end{tabular}
+\end{center}
+\end{titlepage}
+
+% 鐩綍
+\tableofcontents
+\thispagestyle{empty}
+\clearpage
+
+% 姝ｆ枃寮€濮?
+\setcounter{page}{1}
+
+\section{纭欢鏋舵瀯鎶€鏈杩皚
+
+鍗庝负Mate 60 Pro+浣滀负涓€娆鹃珮绔櫤鑳芥墜鏈猴紝鍏剁‖浠舵灦鏋勪綋鐜颁簡鐜颁唬绉诲姩璁惧鍒堕€犳妧鏈殑鏈€楂樻按骞炽€傛湰鎶ュ憡浠庣‖浠舵妧鏈搴︽繁鍏ュ垎鏋愬叾鏍稿績缁勪欢鐨勮璁″師鐞嗐€佸埗閫犲伐鑹哄拰灏佽鎶€鏈€?
+
+\subsection{鏁翠綋纭欢璁捐}
+
+璇ヨ澶囬噰鐢ㄦā鍧楀寲纭欢璁捐锛屼富瑕佺‖浠舵ā鍧楀寘鎷細
+
+\begin{itemize}
+  \item 楹掗簾9000S涓绘帶鍒跺櫒锛圡CU/SoC锛?
+  \item LTPO OLED鏄剧ず妯＄粍
+  \item 澶氭憚鍍忓ご褰卞儚绯荤粺
+  \item 灏勯閫氫俊妯＄粍
+  \item 鐢垫簮绠＄悊鍗曞厓
+\end{itemize}
+
+鐗╃悊灏哄涓?63.65mm 脳 79mm 脳 8.1mm锛屾暣鏈洪噸閲?25g锛岄噰鐢ㄥ灞侾CB甯冨眬璁捐锛屽疄鐜伴珮瀵嗗害鍏冨櫒浠堕泦鎴愩€?
+
+\FloatBarrier
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{yingjian.jpg}
+\caption{鍗庝负Mate 60 Pro+纭欢鏋舵瀯鎬昏}
+\label{fig:hardware-overview}
+\end{figure}
+
+\section{楹掗簾9000S SoC鎶€鏈垎鏋恾
+
+\subsection{鑺墖鏋舵瀯涓庡埗閫犲伐鑹簘
+
+楹掗簾9000S閲囩敤涓姱鍥介檯7nm鍒堕€犲伐鑹猴紙N+2浠ｅ伐鑹猴級锛岃繖鏄湪鏃犳硶浣跨敤EUV鍏夊埢鎶€鏈潯浠朵笅瀹炵幇鐨勬妧鏈獊鐮淬€?
+
+\begin{tcolorbox}[colback=gray!10, colframe=sectionred, title=鏍稿績鎶€鏈弬鏁癩
+\begin{itemize}
+  \item \textbf{鍒堕€犲伐鑹簘锛?nm FinFET锛圖UV澶氶噸鍏夊埢锛?
+  \item \textbf{鏅朵綋绠℃暟閲弣锛氱害150浜夸釜
+  \item \textbf{鑺墖闈㈢Н}锛氱害100mm虏
+  \item \textbf{灏佽绫诲瀷}锛欶C-BGA锛堝€掕鐞冩爡闃靛垪锛?
+  \item \textbf{宸ヤ綔鐢靛帇}锛?.75V-1.8V澶氱數鍘嬪煙璁捐
+\end{itemize}
+\end{tcolorbox}
+
+\FloatBarrier
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{mcu.jpg}
+\caption{楹掗簾9000S SoC鑺墖缁撴瀯}
+\label{fig:kirin-soc}
+\end{figure}
+
+\subsection{CPU寰灦鏋勮璁
+
+CPU閮ㄥ垎閲囩敤寮傛瀯澶氭牳璁捐锛屽寘鍚?涓墿鐞嗘牳蹇冿細
+\begin{itemize}
+  \item 1涓嘲灞盫120瓒呭ぇ鏍革紙2.62GHz锛?
+  \item 3涓嘲灞盫120澶ф牳锛?.15GHz锛? 
+  \item 4涓狢ortex-A510鑳芥晥鏍革紙1.53GHz锛?
+\end{itemize}
+
+鐙壒鐨勮秴绾跨▼鎶€鏈疄鐜帮細娉板北鏋舵瀯鏍稿績鏀寔SMT锛堝悓姝ュ绾跨▼锛夛紝姣忎釜鐗╃悊鏍稿績鍙苟琛屽鐞?涓嚎绋嬶紝鎬昏12涓‖浠剁嚎绋嬨€?
+
+\subsection{GPU鏋舵瀯鎶€鏈瘆
+
+闆嗘垚椹壇910 GPU锛岄噰鐢?鏍稿績璁捐锛?
+\begin{itemize}
+  \item 杩愯棰戠巼锛?50MHz
+  \item 鐫€鑹插櫒鍗曞厓锛?56涓?
+  \item 绾圭悊鍗曞厓锛?6涓?
+  \item 娓叉煋鍚庣锛?涓?
+  \item 鍐呭瓨甯﹀锛?1.2GB/s
+\end{itemize}
+
+\subsection{鍒堕€犲伐鑹烘妧鏈寫鎴榼
+
+鐢变簬鏃犳硶浣跨敤EUV鍏夊埢鎶€鏈紝涓姱鍥介檯閲囩敤DUV锛堟繁绱锛夊閲嶅浘妗堝寲鎶€鏈細
+
+\begin{enumerate}
+  \item \textbf{澶氶噸鏇濆厜}锛氬崟灞傚浘妗堥渶瑕?-4娆℃洕鍏?
+  \item \textbf{鑷鍑嗘妧鏈瘆锛氫娇鐢⊿ADP/SAQP鎶€鏈疄鐜版洿灏忕嚎瀹?
+  \item \textbf{鍖栧鏈烘骞冲潶鍖杴锛欳MP宸ヨ壓纭繚澶氬眰甯冪嚎骞虫暣搴?
+  \item \textbf{鍘熷瓙灞傛矇绉瘆锛欰LD鎶€鏈埗澶囪秴钖勪粙璐ㄥ眰
+\end{enumerate}
+
+杩欑宸ヨ壓璺嚎铏界劧澶嶆潅搴﹂珮銆佹垚鏈槀璐碉紝浣嗘垚鍔熷疄鐜颁簡7nm鑺傜偣鍒堕€犮€?
+
+\section{鏄剧ず鎶€鏈‖浠跺垎鏋恾
+
+\subsection{LTPO OLED闈㈡澘鎶€鏈瘆
+
+鏄剧ず闈㈡澘閲囩敤6.82鑻卞LTPO OLED鎶€鏈紝鍏抽敭鎶€鏈弬鏁帮細
+
+\begin{itemize}
+  \item \textbf{鍩烘澘鎶€鏈瘆锛歀TPO锛堜綆娓╁鏅舵哀鍖栫墿锛?
+  \item \textbf{鍒嗚鲸鐜噠锛?720脳1260鍍忕礌锛堢害440 PPI锛?
+  \item \textbf{鍒锋柊鐜噠锛?-120Hz鑷€傚簲
+  \item \textbf{鍝嶅簲鏃堕棿}锛?1ms
+  \item \textbf{鑹插煙瑕嗙洊}锛?00\% P3鑹插煙
+\end{itemize}
+
+\subsection{LTPO鎶€鏈師鐞唥
+
+LTPO缁撳悎浜哃TPS锛堜綆娓╁鏅剁锛夊拰姘у寲鐗㏕FT鎶€鏈細
+\begin{itemize}
+  \item LTPS TFT锛氳礋璐ｅ儚绱犻┍鍔紝鍏锋湁楂樿浇娴佸瓙杩佺Щ鐜?
+  \item 姘у寲鐗㏕FT锛氱敤浜庡埛鏂扮巼鎺у埗锛屽叿鏈夋瀬浣庢紡鐢垫祦
+  \item 鍙屽眰TFT缁撴瀯锛氬疄鐜板姩鎬佸埛鏂扮巼璋冭妭
+\end{itemize}
+
+\subsection{鏄嗕粦鐜荤拑鏉愭枡鎶€鏈瘆
+
+灞忓箷淇濇姢閲囩敤绗簩浠ｆ槅浠戠幓鐠冿細
+\begin{itemize}
+  \item \textbf{鏉愭枡缁勬垚}锛氶摑纭呴吀鐩愮幓鐠冨熀浣?绂诲瓙浜ゆ崲寮哄寲
+  \item \textbf{鍒堕€犲伐鑹簘锛氶珮娓╃啍铻?鍖栧閽㈠寲
+  \item \textbf{鍘氬害瑙勬牸}锛?.55mm卤0.05mm
+  \item \textbf{纭害绛夌骇}锛氳帿姘忕‖搴?.5-7绾?
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=0.7\textwidth]{./image/kunlunboli.webp}
+\end{center}
+
+\section{褰卞儚绯荤粺纭欢鎶€鏈瘆
+
+\subsection{鍙彉鍏夊湀鏈烘缁撴瀯}
+
+涓绘憚鍍忓ご鐨勫崄妗ｅ彲鍙樺厜鍦堟槸鍏抽敭鎶€鏈垱鏂帮紝閲囩敤寰瀷鏈烘鍏夊湀缁撴瀯锛?
+
+\begin{itemize}
+  \item \textbf{鍏夊湀鍙剁墖}锛?鐗囩簿瀵嗗姞宸ュ彾鐗?
+  \item \textbf{椹卞姩鏂瑰紡}锛氭杩涚數鏈?榻胯疆鍑忛€熸満鏋?
+  \item \textbf{鎺у埗绮惧害}锛?.1绾у厜鍦堣皟鑺傜簿搴?
+  \item \textbf{鍝嶅簲鏃堕棿}锛?100ms鍏ㄧ▼璋冭妭
+\end{itemize}
+
+\subsection{浼犳劅鍣ㄦ妧鏈弬鏁皚
+
+\begin{table}[!htbp]
+\centering
+\caption{鎽勫儚澶翠紶鎰熷櫒鎶€鏈鏍紏
+\begin{tabular}{@{}lccc@{}}
+\toprule
+鍙傛暟 & 涓绘憚 & 瓒呭箍瑙?& 闀跨劍 \\
+\midrule
+浼犳劅鍣ㄥ瀷鍙?& OV50H & OV40C & OV48C \\
+鍍忕礌灏哄 & 1.0渭m & 1.0渭m & 0.8渭m \\
+鎰熷厜闈㈢Н & 1/1.3" & 1/2.0" & 1/2.0" \\
+婊よ壊闃靛垪 & RGGB & RGGB & RGGB \\
+璇诲嚭鏂瑰紡 & 4-lane MIPI & 4-lane MIPI & 4-lane MIPI \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{鍏夊闃叉姈鎶€鏈瘆
+
+閲囩敤闂幆鐢电椹卞姩OIS绯荤粺锛?
+\begin{itemize}
+  \item \textbf{椹卞姩鍘熺悊}锛氱數纾佺嚎鍦?姘哥浣?
+  \item \textbf{琛ュ伩鑼冨洿}锛毬?.5掳瑙掑害琛ュ伩
+  \item \textbf{鍝嶅簲棰戠巼}锛?1kHz
+  \item \textbf{鍔熻€楁帶鍒秨锛?30mW宸ヤ綔鍔熻€?
+\end{itemize}
+
+\section{灏勯閫氫俊纭欢鎶€鏈瘆
+
+\subsection{5G灏勯鍓嶇璁捐}
+
+灏勯鍓嶇閲囩敤澶氳姱鐗囨ā缁勶紙MCM锛夊皝瑁呰璁★細
+
+\begin{itemize}
+  \item \textbf{鍔熺巼鏀惧ぇ鍣▆锛欸aAs HBT宸ヨ壓
+  \item \textbf{浣庡櫔澹版斁澶у櫒}锛欸aAs pHEMT宸ヨ壓  
+  \item \textbf{寮€鍏冲櫒浠秨锛歋OI CMOS宸ヨ壓
+  \item \textbf{婊ゆ尝鍣▆锛欱AW/SAW婊ゆ尝鍣?
+\end{itemize}
+
+\subsection{鍗槦閫氫俊纭欢瀹炵幇}
+
+鍙屾ā鍗槦閫氫俊绯荤粺鐨勭‖浠舵瀯鎴愶細
+
+\begin{tcolorbox}[colback=blue!5, colframe=blue!50!black, title=鍗槦閫氫俊纭欢妯″潡]
+\begin{itemize}
+  \item \textbf{鍩哄甫澶勭悊鍣▆锛欳ETC MSC06A锛?4nm宸ヨ壓锛?
+  \item \textbf{灏勯鏀跺彂鍣▆锛氬崕鍔涘垱閫欻LC8038
+  \item \textbf{鍔熺巼鏀惧ぇ鍣▆锛?W杈撳嚭鍔熺巼锛圫棰戞锛?
+  \item \textbf{澶╃嚎绯荤粺}锛氳灪鏃嬪ぉ绾?璐寸墖澶╃嚎闃靛垪
+\end{itemize}
+\end{tcolorbox}
+
+\begin{center}
+\includegraphics[width=0.8\textwidth]{./image/weixingtongxin.webp}
+\end{center}
+
+\subsection{澶╃嚎璁捐鎶€鏈瘆
+
+闆嗘垚澶氱澶╃嚎鎶€鏈細
+\begin{itemize}
+  \item \textbf{5G姣背娉㈠ぉ绾縸锛欰iP锛堝ぉ绾垮皝瑁咃級鎶€鏈?
+  \item \textbf{鍗槦閫氫俊澶╃嚎}锛氳灪鏃嬫瀬鍖栧ぉ绾?
+  \item \textbf{NFC澶╃嚎}锛氳殌鍒婚摐绠旂嚎鍦?
+  \item \textbf{鏃犵嚎鍏呯數绾垮湀}锛氬灞傜粫缁勮璁?
+\end{itemize}
+
+\section{鐢垫簮绠＄悊涓庣儹璁捐}
+
+\subsection{鐢垫簮绠＄悊IC鎶€鏈瘆
+
+閲囩敤澶氱浉DC-DC杞崲鍣ㄨ璁★細
+\begin{itemize}
+  \item \textbf{涓籔MIC}锛氭敮鎸?2璺緭鍑?
+  \item \textbf{杞崲鏁堢巼}锛?92\%锛堝吀鍨嬭礋杞斤級
+  \item \textbf{寮€鍏抽鐜噠锛?MHz
+  \item \textbf{杈撳嚭绾规尝}锛?10mV
+\end{itemize}
+
+\subsection{鐢垫睜鎶€鏈弬鏁皚
+
+5000mAh閿傜瀛愮數姹犳妧鏈鏍硷細
+\begin{itemize}
+  \item \textbf{鐢佃姱绫诲瀷}锛氫笁鍏冮攤锛圢CM锛?
+  \item \textbf{鑳介噺瀵嗗害}锛?260Wh/kg
+  \item \textbf{鍏呯數鍊嶇巼}锛?C蹇厖鑳藉姏
+  \item \textbf{寰幆瀵垮懡}锛?800娆★紙80\%瀹归噺淇濇寔锛?
+\end{itemize}
+
+\subsection{鐑鐞嗙郴缁焳
+
+閲囩敤澶氬眰鐑鐞嗚璁★細
+\begin{itemize}
+  \item \textbf{鐭冲ⅷ鏁ｇ儹鐗噠锛氶珮瀹氬悜瀵肩儹鐭冲ⅷ
+  \item \textbf{瀵肩儹鐣岄潰鏉愭枡}锛氱浉鍙樻潗鏂欙紙PCM锛?
+  \item \textbf{閲戝睘涓}锛氶摑鍚堥噾鐑紶瀵艰矾寰?
+  \item \textbf{鐑璁″姛鑰梷锛?5W锛堝嘲鍊硷級
+\end{itemize}
+
+\section{鍒堕€犲伐鑹轰笌灏佽鎶€鏈瘆
+
+\subsection{SMT璐磋宸ヨ壓}
+
+涓绘澘閲囩敤楂樺瘑搴MT璐磋鎶€鏈細
+\begin{itemize}
+  \item \textbf{鍏冧欢瀵嗗害}锛?15000涓?骞虫柟鍒嗙背
+  \item \textbf{鏈€灏忓皝瑁厎锛?1005锛?.4脳0.2mm锛?
+  \item \textbf{鐒婃帴宸ヨ壓}锛氭棤閾呭洖娴佺剨
+  \item \textbf{妫€娴嬫柟寮弣锛欰OI+ICT+鍔熻兘娴嬭瘯
+\end{itemize}
+
+\subsection{HDI PCB鎶€鏈瘆
+
+閲囩敤浠绘剰灞備簰杩濰DI鎶€鏈細
+\begin{itemize}
+  \item \textbf{灞傛暟}锛?4灞傝璁?
+  \item \textbf{绾垮/绾胯窛}锛?5渭m/25渭m
+  \item \textbf{寰瓟鐩村緞}锛?0渭m锛堟縺鍏夐捇瀛旓級
+  \item \textbf{浠嬭川鍘氬害}锛?5渭m锛堟渶钖勫眰锛?
+\end{itemize}
+
+\section{鎶€鏈€荤粨涓庡睍鏈泒
+
+鍗庝负Mate 60 Pro+鍦ㄧ‖浠舵妧鏈柟闈㈠疄鐜颁簡澶氫釜閲嶈绐佺牬锛?
+
+\begin{enumerate}
+  \item \textbf{鑺墖鍒堕€爙锛?nm DUV宸ヨ壓鎴愬姛閲忎骇
+  \item \textbf{鏈烘鍒涙柊}锛氬彲鍙樺厜鍦堢簿瀵嗘満姊扮粨鏋?
+  \item \textbf{閫氫俊鎶€鏈瘆锛氬弻妯″崼鏄熼€氫俊纭欢闆嗘垚
+  \item \textbf{鏉愭枡绉戝}锛氭槅浠戠幓鐠冨己鍖栨妧鏈?
+  \item \textbf{绯荤粺闆嗘垚}锛氶珮瀵嗗害纭欢妯″潡鍖栬璁?
+\end{enumerate}
+
+杩欎簺鎶€鏈獊鐮村睍绀轰簡鍦ㄩ檺鍒舵潯浠朵笅閫氳繃宸ヨ壓鍒涙柊瀹炵幇鎶€鏈獊鐮寸殑鍙兘鎬э紝涓烘湭鏉ョ殑纭欢鍙戝睍鎻愪緵浜嗛噸瑕佸弬鑰冦€?
+
+\end{document}

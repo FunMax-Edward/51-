@@ -1,0 +1,4 @@
+".\Objects\STARTUP.obj",
+".\Objects\key_sounder.obj" 
+TO ".\Objects\keil" 
+PRINT(".\Listings\keil.m51") RAMSIZE(256) 

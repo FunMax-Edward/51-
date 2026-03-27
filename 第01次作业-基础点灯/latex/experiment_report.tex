@@ -1,0 +1,410 @@
+﻿\documentclass[12pt,a4paper]{article}
+\usepackage[fontset=none]{ctex} % 鏀寔涓枃
+% 璁剧疆鎬濇簮瀹嬩綋
+\setCJKmainfont{Source Han Serif SC}
+\setCJKsansfont{Source Han Serif SC}
+\setCJKmonofont{Source Han Serif SC}
+\usepackage{geometry} % 椤甸潰甯冨眬
+\usepackage{graphicx} % 鍥剧墖
+\usepackage{xcolor} % 棰滆壊
+\usepackage{titlesec} % 鏍囬鏍煎紡
+\usepackage{enumitem} % 鍒楄〃
+\usepackage{hyperref} % 瓒呴摼鎺?
+\usepackage{fancyhdr} % 椤电湁椤佃剼
+\usepackage{eso-pic} % 鑳屾櫙姘村嵃
+\usepackage{tcolorbox} % 褰╄壊鏂囨湰妗?
+\usepackage{listings} % 浠ｇ爜
+\usepackage{float} % 鎺у埗娴姩浣?
+\usepackage{array} % 琛ㄦ牸
+\usepackage{booktabs} % 涓夌嚎琛?
+\usepackage{placeins} % 娣诲姞FloatBarrier鍛戒护鏉ユ帶鍒舵诞鍔ㄤ綋浣嶇疆
+
+% 浼樺寲娴姩浣撹缃互鍑忓皯椤甸潰闂寸殑绌虹櫧
+\renewcommand{\floatpagefraction}{0.7} % 娴姩椤垫墍鍏佽鐨勬渶灏忔诞鍔ㄤ綋姣斾緥
+\renewcommand{\textfraction}{0.1} % 鏂囨湰椤靛厑璁哥殑鏈€灏忔枃鏈瘮渚?
+\renewcommand{\topfraction}{0.9} % 椤甸潰椤堕儴娴姩浣撶殑鏈€澶ф瘮渚?
+\renewcommand{\bottomfraction}{0.9} % 椤甸潰搴曢儴娴姩浣撶殑鏈€澶ф瘮渚?
+
+% 椤甸潰璁剧疆
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+
+% 椤电湁楂樺害璁剧疆
+\setlength{\headheight}{15pt}
+
+% 棰滆壊瀹氫箟
+\definecolor{titlered}{RGB}{225,30,30}
+\definecolor{sectionred}{RGB}{225,30,30}
+\definecolor{linkcolor}{RGB}{0,90,175}
+
+% 瓒呴摼鎺ラ鑹?
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkcolor,
+    filecolor=linkcolor,
+    urlcolor=linkcolor,
+}
+
+% 浠ｇ爜鏍峰紡璁剧疆
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!50!black},
+    stringstyle=\color{red},
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    tabsize=2,
+}
+
+% 璁剧疆绔犺妭鏍囬鏍峰紡锛堝甫褰╄壊缂栧彿寰界珷+涓嬪垝绾匡級
+\titleformat{\section}
+{\normalfont\Large\bfseries}
+{\colorbox{sectionred}{\textcolor{white}{\thesection}}}
+{0.5em}
+{\color{black}}[{\titlerule[0.8pt]}]
+
+\titleformat{\subsection}
+{\normalfont\large\bfseries}
+{\colorbox{sectionred!80}{\textcolor{white}{\thesubsection}}}
+{0.5em}
+{\color{black}}
+
+\titleformat{\subsubsection}
+{\normalfont\normalsize\bfseries}
+{\colorbox{sectionred!60}{\textcolor{white}{\thesubsubsection}}}
+{0.5em}
+{\color{black}}
+
+% 璁剧疆姘村嵃
+\usepackage{tikz}
+
+\newcommand{\watermark}{
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[opacity=0.1] at (current page.center) 
+      {\includegraphics[width=0.5\paperwidth]{image/henan.png}};
+  \end{tikzpicture}
+}
+
+% 椤电湁椤佃剼璁剧疆
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Keil浠跨湡姹囩紪浠ｇ爜涓庡爢鏍堝伐浣滃師鐞嗗垎鏋恾
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\begin{document}
+
+% 浣跨敤鑳屾櫙
+\AddToShipoutPictureBG{\watermark}
+
+% 灏侀潰椤?
+\begin{titlepage}
+\begin{center}
+  % Logo椤堕儴灞呬腑
+  \includegraphics[width=0.2\textwidth]{image/henan.png}\\[1cm]
+  % 涓绘爣棰?
+  {\Huge\bfseries 8051鍗曠墖鏈哄爢鏍堝師鐞嗕豢鐪熷垎鏋愭姤鍛妢\\[1.5cm]
+  % 鍓爣棰?
+  {\Large Keil 杞欢浠跨湡涓庡爢鏍堝師鐞嗙爺绌秨\\[3cm]
+\end{center}
+
+\vfill
+
+% 搴曢儴淇℃伅琛ㄦ牸锛屽眳涓樉绀?
+\begin{center}
+\Large
+\begin{tabular}{rl}
+\textbf{瀛︽牎锛殅 & 娌冲崡澶у杩堥樋瀵嗗闄?\\[0.5cm]
+\textbf{涓撲笟锛殅 & 鐢靛瓙淇℃伅绉戝涓庢妧鏈?\\[0.5cm]
+\textbf{濮撳悕锛殅 & 寮犲嚒 \\[0.5cm]
+\textbf{瀛﹀彿锛殅 &  \\[0.5cm]
+\textbf{鏃ユ湡锛殅 & 2025 骞?9 鏈?12 鏃?\\
+\end{tabular}
+\end{center}
+\end{titlepage}
+
+% 鐩綍
+\tableofcontents
+\thispagestyle{empty}
+\clearpage
+
+% 姝ｆ枃寮€濮?
+\setcounter{page}{1}
+
+\section{瀹為獙姒傝堪}
+
+\subsection{瀹為獙鐩殑}
+
+鏈疄楠屾棬鍦ㄩ€氳繃Keil 渭Vision杞欢浠跨湡鍒嗘瀽8051鍗曠墖鏈虹殑姹囩紪浠ｇ爜鎵ц杩囩▼锛岀壒鍒槸鍏充簬鍫嗘爤锛圫tack锛夌殑宸ヤ綔鍘熺悊銆傞€氳繃瑙傚療鎸囦护鎵ц鍓嶅悗瀵勫瓨鍣ㄥ€煎拰鍐呭瓨鍙樺寲锛屾繁鍏ョ悊瑙ｅ爢鏍堢殑鏁版嵁瀛樺偍鏈哄埗銆佹寚閽堝彉鍖栬寰嬩互鍙奝USH/POP鎿嶄綔鐨勫叿浣撳疄鐜版柟寮忋€?
+
+\subsection{瀹為獙鍐呭}
+
+鏍规嵁鏁欐潗Example 2-10锛屽垎鏋愪互涓嬫眹缂栦唬鐮佹墽琛屽悗瀵勫瓨鍣ㄥ唴瀹瑰拰SP鍊肩殑鍙樺寲锛?
+
+\begin{lstlisting}[language={[x86masm]Assembler}, caption={Example 2-10姹囩紪浠ｇ爜}]
+MOV SP, #5FH      ; make RAM location 60H first stack location
+MOV R2, #25H
+MOV R1, #12H
+MOV R4, #0F3H
+PUSH 2            ; PUSH R2
+PUSH 1            ; PUSH R1
+PUSH 4            ; PUSH R4
+\end{lstlisting}
+
+\section{Keil浠跨湡鎿嶄綔娴佺▼}
+
+\subsection{鍒涘缓鏂伴」鐩畗
+
+浣跨敤Keil uVision杞欢鍒涘缓涓€涓柊椤圭洰鏄繘琛屽崟鐗囨満浠ｇ爜浠跨湡鐨勭涓€姝ャ€傚叿浣撴搷浣滃涓嬶細
+
+\begin{enumerate}
+  \item 鎵撳紑Keil uVision杞欢
+  \item 閫夋嫨鑿滃崟鏍忎腑鐨刓textbf{Project $\rightarrow$ New uVision Project}
+  \item 閫夋嫨鍚堥€傜殑瀛樺偍浣嶇疆锛屽皢椤圭洰鍛藉悕涓篭texttt{stack\_test}
+  \item 鍦ㄨ澶囬€夋嫨瀵硅瘽妗嗕腑锛岄€夋嫨\textbf{Atmel}鍘傚晢鐨刓textbf{AT89C51}鑺墖
+  \item 褰撹蒋浠惰闂槸鍚︽坊鍔燶texttt{STARTUP.A51}鏂囦欢鏃讹紝閫夋嫨\textbf{No}锛堝浜庢湰瀹為獙涓嶉渶瑕侊級
+\end{enumerate}
+
+\subsection{鍒涘缓姹囩紪婧愭枃浠秨
+
+涓轰簡杩涜鍫嗘爤鎿嶄綔鐨勪豢鐪燂紝鎴戜滑闇€瑕佸垱寤轰竴涓寘鍚浉鍏虫寚浠ょ殑姹囩紪鏂囦欢锛?
+
+\begin{enumerate}
+  \item 閫夋嫨\textbf{File $\rightarrow$ New}鍒涘缓鏂版枃浠?
+  \item 杈撳叆浠ヤ笅瀹屾暣浠ｇ爜锛?
+\end{enumerate}
+
+\begin{lstlisting}[language={[x86masm]Assembler}, caption={瀹屾暣姹囩紪浠ｇ爜}]
+; Example 2-10
+
+; Examining the stack, show the contents of the register and SP 
+; after execution of the following instructions. All value are in hex.
+
+ORG 0000H         ; 鎸囧畾浠ｇ爜浠?鍦板潃寮€濮?
+
+MOV SP, #5FH      ; make RAM location 60H first stack location
+MOV R2, #25H
+MOV R1, #12H
+MOV R4, #0F3H
+PUSH 2            ; PUSH R2
+PUSH 1            ; PUSH R1
+PUSH 4            ; PUSH R4
+
+SJMP $            ; 鏃犻檺寰幆锛岄槻姝㈢▼搴忚窇椋?
+
+END               ; 鍛婅瘔缂栬瘧鍣ㄨ繖鏄▼搴忕殑缁撳熬
+\end{lstlisting}
+
+\begin{enumerate}\setcounter{enumi}{2}
+  \item 灏嗘枃浠朵繚瀛樹负\texttt{main.asm}
+  \item 鍙抽敭鐐瑰嚮椤圭洰绐楀彛涓殑\textbf{Source Group 1}锛岄€夋嫨\textbf{Add Existing Files to Group}
+  \item 閫夋嫨鍒氫繚瀛樼殑\texttt{main.asm}鏂囦欢锛屾坊鍔犲埌椤圭洰涓?
+\end{enumerate}
+
+\subsection{閰嶇疆椤圭洰骞剁紪璇憓
+
+姝ｇ‘閰嶇疆椤圭洰鍙傛暟瀵逛簬浠跨湡鑷冲叧閲嶈锛?
+
+\begin{enumerate}
+  \item 鐐瑰嚮宸ュ叿鏍忎腑鐨勯瓟鏈鍥炬爣锛堟垨閫夋嫨\textbf{Project $\rightarrow$ Options for Target 'Target 1'}锛?
+  \item 鍒囨崲鍒癨textbf{Debug}閫夐」鍗?
+  \item 閫夋嫨\textbf{Use Simulator}閫夐」锛岃繖鏄繘琛岃蒋浠朵豢鐪熺殑蹇呰璁剧疆
+  \item 鐐瑰嚮\textbf{OK}淇濆瓨璁剧疆
+  \item 鎸塅7閿垨閫夋嫨\textbf{Project $\rightarrow$ Build Target}杩涜缂栬瘧
+  \item 纭缂栬瘧杈撳嚭绐楀彛鏄剧ず\textbf{0 Error(s), 0 Warning(s)}
+\end{enumerate}
+
+\section{鍫嗘爤鎿嶄綔浠跨湡鍒嗘瀽}
+
+\subsection{鍒濆鐘舵€佸垎鏋恾
+
+鍚姩璋冭瘯浼氳瘽鍚庯紝绋嬪簭澶勪簬鍒濆鐘舵€侊紝灏氭湭鎵ц浠讳綍鎸囦护銆傛鏃讹細
+\FloatBarrier % 闃叉鍓嶉潰鐨勬诞鍔ㄤ綋褰卞搷姝ゅ甯冨眬
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{image/1.png}
+\caption{鍒濆鐘舵€?- 绋嬪簭鎵ц鍓峿
+\label{fig:initial-state}
+\end{figure}
+
+浠庡浘\ref{fig:initial-state}涓彲浠ヨ瀵熷埌锛?
+\begin{itemize}
+  \item 绋嬪簭璁℃暟鍣?PC)鎸囧悜绗竴鏉℃寚浠texttt{MOV SP, \#5FH}
+  \item SP瀵勫瓨鍣ㄧ殑鍒濆鍊间负\texttt{07H}锛堣繖鏄?051绯荤粺榛樿鍊硷級
+  \item R1銆丷2銆丷4瀵勫瓨鍣ㄩ兘鏈垵濮嬪寲锛屽€间笉纭畾
+  \item 鍐呭瓨鍖哄煙\texttt{60H}~\texttt{62H}澶勭殑鍊奸兘鏄痋texttt{00H}
+\end{itemize}
+
+\subsection{SP鍒濆鍖杴
+
+鎵ц绗竴鏉℃寚浠texttt{MOV SP, \#5FH}鍚庯紝鍫嗘爤鎸囬拡琚缃负\texttt{5FH}锛?
+\FloatBarrier
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{image/2.png}
+\caption{鎵цMOV SP, \#5FH鍚庣殑鐘舵€亇
+\label{fig:sp-init}
+\end{figure}
+
+杩欐潯鎸囦护鐨勭洰鐨勬槸灏嗗爢鏍堝尯鍩熻缃湪鍐呴儴RAM鐨刓texttt{60H}鍦板潃寮€濮嬬殑浣嶇疆銆傜敱浜?051鐨勫爢鏍堟槸鍚戜笂澧為暱鐨勶紝SP鎸囧悜鐨勬槸涓嬩竴涓暟鎹」瑕佸瓨鏀剧殑浣嶇疆鍑?锛屽洜姝ゅ垵濮嬪€艰涓篭texttt{5FH}瀹為檯涓婃剰鍛崇潃绗竴涓叆鏍堢殑鏁版嵁灏嗘斁鍦╘texttt{60H}鍦板潃銆?
+
+\subsection{瀵勫瓨鍣ㄥ垵濮嬪寲}
+
+杩炵画鎵ц涓夋潯MOV鎸囦护锛屽皢鍊煎姞杞藉埌R2銆丷1鍜孯4瀵勫瓨鍣ㄤ腑锛?
+\FloatBarrier
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{image/3.png}
+\caption{瀵勫瓨鍣ㄥ垵濮嬪寲瀹屾垚鍚庣殑鐘舵€亇
+\label{fig:reg-init}
+\end{figure}
+
+鎵ц瀹屾垚鍚庯紝瀵勫瓨鍣ㄧ姸鎬佸涓嬶細
+\begin{itemize}
+  \item R2 = \texttt{25H}
+  \item R1 = \texttt{12H}
+  \item R4 = \texttt{F3H}
+\end{itemize}
+
+杩欎簺鍊煎皢鍦ㄥ悗缁殑PUSH鎿嶄綔涓鍘嬪叆鍫嗘爤銆?
+
+\subsection{绗竴娆USH鎿嶄綔鍒嗘瀽}
+
+鎵ц\texttt{PUSH 2}鎸囦护锛堝皢R2鐨勫唴瀹瑰帇鍏ュ爢鏍堬級锛?
+\FloatBarrier
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{image/4.png}
+\caption{鎵цPUSH 2鍚庣殑鐘舵€亇
+\label{fig:push-r2}
+\end{figure}
+
+PUSH鎿嶄綔瀵艰嚧涓や釜鍏抽敭鍙樺寲锛?
+\begin{enumerate}
+  \item SP鍊煎鍔?锛歕texttt{5FH} $\rightarrow$ \texttt{60H}
+  \item R2鐨勫€?\texttt{25H})琚瓨鍏ュ湴鍧€\texttt{60H}澶?
+\end{enumerate}
+
+杩欓獙璇佷簡8051鍫嗘爤鐨?鍏堝鍔燬P锛屽啀瀛樺偍鏁版嵁"鐨勫伐浣滄満鍒躲€?
+
+\subsection{绗簩娆USH鎿嶄綔鍒嗘瀽}
+
+鎵ц\texttt{PUSH 1}鎸囦护锛堝皢R1鐨勫唴瀹瑰帇鍏ュ爢鏍堬級锛?
+\FloatBarrier
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{image/5.png}
+\caption{鎵цPUSH 1鍚庣殑鐘舵€亇
+\label{fig:push-r1}
+\end{figure}
+
+鍚屾牱锛屾垜浠瀵熷埌锛?
+\begin{enumerate}
+  \item SP鍊煎啀娆″鍔?锛歕texttt{60H} $\rightarrow$ \texttt{61H}
+  \item R1鐨勫€?\texttt{12H})琚瓨鍏ュ湴鍧€\texttt{61H}澶?
+\end{enumerate}
+
+姝ゆ椂锛屽爢鏍堜腑宸茬粡鍖呭惈浜嗕袱涓暟鎹」銆?
+
+\subsection{绗笁娆USH鎿嶄綔鍒嗘瀽}
+
+鎵ц\texttt{PUSH 4}鎸囦护锛堝皢R4鐨勫唴瀹瑰帇鍏ュ爢鏍堬級锛?
+\FloatBarrier
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{image/6.png}
+\caption{鎵цPUSH 4鍚庣殑鐘舵€亇
+\label{fig:push-r4}
+\end{figure}
+
+鏈€鍚庝竴娆USH鎿嶄綔瀹屾垚鍚庯細
+\begin{enumerate}
+  \item SP鍊煎鍔犲埌\texttt{62H}
+  \item R4鐨勫€?\texttt{F3H})琚瓨鍏ュ湴鍧€\texttt{62H}澶?
+\end{enumerate}
+
+鑷虫锛屼笁涓狿USH鎿嶄綔鍏ㄩ儴瀹屾垚锛岀▼搴忚繘鍏ユ棤闄愬惊鐜姸鎬併€?
+
+\section{浠跨湡缁撴灉鎬荤粨}
+
+缁忚繃涓婅堪浠跨湡杩囩▼锛屾垜浠緱鍒版渶缁堢姸鎬佸涓嬶細
+
+\begin{tcolorbox}[colback=gray!10, colframe=titlered, title=鏈€缁堢姸鎬佹暟鎹〃]
+\begin{tabular}{ll}
+\textbf{瀵勫瓨鍣ㄧ姸鎬?} & \\
+SP = \texttt{62H} & (鍫嗘爤鎸囬拡) \\
+R1 = \texttt{12H} & \\
+R2 = \texttt{25H} & \\
+R4 = \texttt{F3H} & \\[0.5em]
+\textbf{鍐呭瓨鐘舵€?(鍫嗘爤鍖?:} & \\
+鍦板潃 \texttt{60H} = \texttt{25H} & (鏉ヨ嚜R2) \\
+鍦板潃 \texttt{61H} = \texttt{12H} & (鏉ヨ嚜R1) \\
+鍦板潃 \texttt{62H} = \texttt{F3H} & (鏉ヨ嚜R4) \\
+\end{tabular}
+\end{tcolorbox}
+
+\section{8051鍫嗘爤宸ヤ綔鍘熺悊鍒嗘瀽}
+
+\subsection{鍫嗘爤鍩烘湰姒傚康}
+
+鍫嗘爤(Stack)鏄绠楁満绯荤粺涓竴绉嶅熀鏈殑鏁版嵁缁撴瀯锛屽畠閬靛惊"鍚庤繘鍏堝嚭"(LIFO, Last-In-First-Out)鍘熷垯銆傚湪8051鍗曠墖鏈轰腑锛屽爢鏍堣瀹炵幇涓哄唴閮≧AM涓殑涓€涓壒瀹氬尯鍩燂紝鐢ㄤ簬涓存椂瀛樺偍鏁版嵁銆?
+
+\subsection{8051鍫嗘爤鐗规€
+
+閫氳繃鏈浠跨湡瀹為獙锛屾垜浠彲浠ユ€荤粨8051鍗曠墖鏈哄爢鏍堢殑鍑犱釜鍏抽敭鐗规€э細
+
+\begin{enumerate}
+  \item \textbf{鍫嗘爤鎸囬拡(SP)}锛歋P鏄竴涓?浣嶇殑鐗规畩鍔熻兘瀵勫瓨鍣紝瀛樺偍鐫€鎸囧悜鏍堥《鍏冪礌鐨勫湴鍧€銆傚湪8051涓紝SP鎸囧悜鐨勬槸褰撳墠鏍堥《鍏冪礌鐨勫湴鍧€锛岃€岄潪涓嬩竴涓彲鐢ㄤ綅缃€?
+  
+  \item \textbf{鍫嗘爤澧為暱鏂瑰悜}锛?051鐨勫爢鏍堟槸鍚戜笂澧為暱鐨勶紝鍗充粠浣庡湴鍧€鍚戦珮鍦板潃鏂瑰悜澧為暱銆傝繖涓庢煇浜涘鐞嗗櫒鐨勫爢鏍堝悜涓嬪闀夸笉鍚岋紝鏄?051鐨勪竴涓噸瑕佺壒鎬с€?
+  
+  \item \textbf{PUSH鎿嶄綔鏈哄埗}锛氭墽琛孭USH鎸囦护鏃讹紝CPU鍐呴儴浼氳嚜鍔ㄥ畬鎴愪袱涓搷浣滐細
+  \begin{itemize}
+    \item 棣栧厛灏哠P鍊煎姞1
+    \item 鐒跺悗灏嗘寚瀹氬瘎瀛樺櫒鐨勫唴瀹瑰瓨鍏P鏂版寚鍚戠殑鍐呭瓨鍗曞厓
+  \end{itemize}
+  
+  \item \textbf{POP鎿嶄綔鏈哄埗}锛氫笌PUSH鐩稿弽锛屾墽琛孭OP鎸囦护鏃讹細
+  \begin{itemize}
+    \item 棣栧厛灏哠P褰撳墠鎸囧悜鐨勫唴瀛樺崟鍏冧腑鐨勬暟鎹鍒跺埌鎸囧畾瀵勫瓨鍣?
+    \item 鐒跺悗灏哠P鍊煎噺1
+  \end{itemize}
+  
+  \item \textbf{鍫嗘爤鍒濆鍖杴锛氱▼搴忓紑濮嬪墠闇€瑕佹墜鍔ㄨ缃甋P鐨勫垵濮嬪€硷紝涓哄爢鏍堝湪鍐呴儴RAM涓垎閰嶄竴鍧楀尯鍩熴€傞粯璁ょ殑SP鍊兼槸07H銆?
+  
+  \item \textbf{鍫嗘爤瀹归噺}锛氱敱浜?051鐨勫唴閮≧AM鏈夐檺锛屽爢鏍堝尯鍩熼渶瑕佷笌鍏朵粬鏁版嵁鍖哄煙鍏变韩绌洪棿銆傚洜姝わ紝绋嬪簭鍛橀渶瑕佸悎鐞嗚鍒掑唴瀛樹娇鐢紝閬垮厤鍫嗘爤婧㈠嚭鎴栫牬鍧忓叾浠栨暟鎹€?
+\end{enumerate}
+
+\subsection{鍫嗘爤搴旂敤鍦烘櫙}
+
+鍦?051鍗曠墖鏈虹▼搴忎腑锛屽爢鏍堜富瑕佺敤浜庝互涓嬪満鏅細
+
+\begin{itemize}
+  \item \textbf{瀛愮▼搴忚皟鐢▆锛氭墽琛孋ALL鎸囦护鏃讹紝杩斿洖鍦板潃浼氳嚜鍔ㄥ帇鍏ュ爢鏍堬紝鎵цRET鎸囦护鏃跺啀浠庡爢鏍堜腑鍙栧嚭銆?
+  \item \textbf{涓柇澶勭悊}锛氫腑鏂彂鐢熸椂锛屽綋鍓嶇▼搴忚鏁板櫒鐨勫€间細琚帇鍏ュ爢鏍堬紝浠ヤ究涓柇鏈嶅姟绋嬪簭缁撴潫鍚庤兘澶熻繑鍥炴纭殑浣嶇疆銆?
+  \item \textbf{涓存椂淇濆瓨瀵勫瓨鍣▆锛氬湪澶嶆潅璁＄畻鎴栧瘎瀛樺櫒璧勬簮绱у紶鏃讹紝鍙互灏嗗瘎瀛樺櫒鍊间复鏃跺帇鍏ュ爢鏍堬紝浣跨敤瀹屾瘯鍚庡啀寮瑰嚭銆?
+\end{itemize}
+
+\section{缁撹涓庢€濊€儅
+
+閫氳繃鏈浠跨湡瀹為獙锛屾垜浠缁嗚瀵熶簡8051鍗曠墖鏈哄爢鏍堢殑宸ヤ綔杩囩▼锛岀壒鍒槸PUSH鎸囦护鐨勬墽琛屾満鍒躲€傚爢鏍堜綔涓轰竴绉嶅熀鏈殑鏁版嵁缁撴瀯锛屽湪绋嬪簭鎵ц銆佸瓙绋嬪簭璋冪敤鍜屼腑鏂鐞嗕腑鎵紨鐫€鑷冲叧閲嶈鐨勮鑹层€?
+
+鐞嗚В鍫嗘爤鐨勫伐浣滃師鐞嗭紝瀵逛簬缂栧啓楂樻晥銆佸彲闈犵殑鍗曠墖鏈虹▼搴忓叿鏈夐噸瑕佹剰涔夈€傜壒鍒槸鍦ㄨ祫婧愬彈闄愮殑宓屽叆寮忕郴缁熶腑锛屽悎鐞嗕娇鐢ㄥ爢鏍堝彲浠ュ府鍔╁紑鍙戣€呮洿濂藉湴绠＄悊绯荤粺璧勬簮锛屾彁楂樼▼搴忕殑鍋ュ．鎬у拰鍙淮鎶ゆ€с€?
+
+\begin{tcolorbox}[colback=blue!5, colframe=blue!50!black, title=瀹為獙鎬濊€僝
+鍦ㄥ疄闄呯殑宓屽叆寮忕郴缁熷紑鍙戜腑锛屽爢鏍堢殑澶у皬璁捐鏄竴涓噸瑕佽€冭檻鍥犵礌锛?
+\begin{itemize}
+  \item 鍫嗘爤杩囧皬鍙兘瀵艰嚧鍫嗘爤婧㈠嚭閿欒
+  \item 鍫嗘爤杩囧ぇ浼氭氮璐瑰疂璐电殑RAM绌洪棿
+  \item 鍫嗘爤浣嶇疆鐨勯€夋嫨涔熻鑰冭檻涓庡叾浠栨暟鎹尯鍩熺殑鍐茬獊
+\end{itemize}
+鍥犳锛屽紑鍙戣€呴渶瑕佹牴鎹▼搴忕殑澶嶆潅搴︺€佸祵濂楀眰娆″拰涓柇浣跨敤鎯呭喌锛屽悎鐞嗚鍒掑爢鏍堢┖闂淬€?
+\end{tcolorbox}
+
+\end{document}
+

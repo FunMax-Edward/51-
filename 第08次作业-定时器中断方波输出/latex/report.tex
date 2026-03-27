@@ -1,0 +1,469 @@
+\documentclass[12pt,a4paper]{article}
+
+% 导言区 - 宏包加载
+\usepackage[UTF8]{ctex}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usepackage{eso-pic}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{setspace}
+
+% 页面设置
+\geometry{left=2.5cm,right=2.5cm,top=3cm,bottom=3cm}
+
+% 水印设置
+\newcommand\BackgroundPic{
+    \put(0,0){
+        \parbox[b][\paperheight]{\paperwidth}{
+            \vfill
+            \centering
+            \begin{tikzpicture}[remember picture,overlay]
+                \node[opacity=0.1] at (current page.center) {
+                    \includegraphics[width=0.5\textwidth]{image/henan.png}
+                };
+            \end{tikzpicture}
+            \vfill
+        }
+    }
+}
+
+% 代码高亮设置
+\lstset{
+    language=C,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue}\bfseries,
+    commentstyle=\color{gray}\itshape,
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=8pt,
+    frame=single,
+    breaklines=true,
+    breakatwhitespace=false,
+    tabsize=4,
+    showstringspaces=false,
+    backgroundcolor=\color{white},
+    rulecolor=\color{black},
+    captionpos=b,
+    xleftmargin=2em,
+    xrightmargin=2em,
+}
+
+% 超链接设置
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=magenta,
+    urlcolor=cyan,
+    pdftitle={8051单片机定时器中断实验报告},
+    pdfauthor={},
+}
+
+% 页眉页脚设置
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{单片机原理实验报告}
+\fancyhead[R]{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% 标题格式设置
+\titleformat{\section}{\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{1em}{}
+
+\begin{document}
+
+% 添加水印到每一页
+\AddToShipoutPicture{\BackgroundPic}
+
+% ==================== 封面 ====================
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    
+    % 校徽
+    \includegraphics[width=0.3\textwidth]{image/henan.png}\\[0.5cm]
+    
+    % 学校名称
+    {\LARGE \textbf{河南大学}}\\[0.3cm]
+    {\Large \textbf{}}\\[2cm]
+    
+    % 报告标题
+    {\Huge \textbf{单片机原理实验报告}}\\[0.5cm]
+    {\Large \textbf{实验七}}\\[0.3cm]
+    {\LARGE \textbf{8051定时器中断与并行I/O操作}}\\[3cm]
+    
+    % 学生信息表格
+    \begin{spacing}{1.8}
+    \begin{tabular}{ll}
+        \Large \textbf{姓\qquad 名：} & \Large  \\
+        \Large \textbf{学\qquad 号：} & \Large  \\
+        \Large \textbf{专\qquad 业：} & \Large  \\
+        \Large \textbf{课\qquad 程：} & \Large 单片机原理 \\
+        \Large \textbf{指导教师：} & \Large 高伟 \\
+        \Large \textbf{实验日期：} & \Large 2025年10月25日 \\
+    \end{tabular}
+    \end{spacing}
+    
+    \vfill
+\end{titlepage}
+
+% 设置正文页码从1开始
+\setcounter{page}{1}
+
+% ==================== 正文开始 ====================
+
+\section{实验目的}
+
+通过本次实验，旨在达成以下学习目标：
+
+\begin{enumerate}
+    \item 深入掌握8051单片机定时器/计数器的工作原理及其编程方法；
+    \item 重点学习定时器0在模式2（8位自动重载模式）下的配置与应用；
+    \item 理解8051单片机中断系统的工作机制，学会编写高效的中断服务程序（ISR）；
+    \item 熟练掌握8051并行I/O端口（P0、P1）作为输入和输出接口的使用方法；
+    \item 提升使用Keil C51进行C语言程序开发、编译的能力；
+    \item 掌握Proteus仿真软件进行电路设计与系统级仿真验证的技能。
+\end{enumerate}
+
+\section{实验环境}
+
+\subsection{软件环境}
+\begin{itemize}
+    \item \textbf{Keil μVision C51}：用于C语言程序的编写、编译和调试
+    \item \textbf{Proteus ISIS}：用于电路原理图设计和实时仿真验证
+\end{itemize}
+
+\subsection{硬件平台}
+\begin{itemize}
+    \item \textbf{核心控制器}：AT89C51单片机
+    \item \textbf{晶振频率}：11.0592 MHz
+\end{itemize}
+
+\section{实验内容与要求}
+
+本实验要求设计并实现一个基于8051单片机的多功能控制系统，具体任务如下：
+
+\begin{enumerate}
+    \item 实现P0端口的8位并行数据输入功能；
+    \item 将从P0端口读取的数据实时传输至P1端口输出；
+    \item 同时利用定时器0（Timer 0）在P2.1引脚上产生周期为200 $\mu$s的精确方波信号；
+    \item 系统工作于11.0592 MHz晶振频率下。
+\end{enumerate}
+
+\textbf{关键技术点}：本实验的核心在于实现主循环数据传输与定时器中断方波生成的并发执行，验证8051中断系统的实时性能。
+
+\section{实验原理}
+
+\subsection{定时器0模式2工作原理}
+
+针对本实验需要产生固定周期方波的需求，选用定时器0的模式2（8位自动重载模式）是最优方案。
+
+\textbf{配置方式}：通过设置\texttt{TMOD = 0x02}将定时器0配置为模式2。
+
+\textbf{工作机制}：
+\begin{itemize}
+    \item \texttt{TH0}寄存器存储8位重载值
+    \item \texttt{TL0}寄存器作为8位递增计数器
+    \item 当\texttt{TL0}计数溢出（从0xFF到0x00）时：
+    \begin{itemize}
+        \item 定时器溢出标志\texttt{TF0}自动置1，触发中断
+        \item 硬件自动将\texttt{TH0}的值重新装载到\texttt{TL0}
+        \item 实现精确的等时间间隔中断
+    \end{itemize}
+\end{itemize}
+
+这种自动重载机制确保了每次中断间隔严格相等，非常适合产生高精度的周期性波形。
+
+\subsection{定时器初值计算}
+
+要在P2.1引脚产生周期为200 $\mu$s的方波，需要每隔100 $\mu$s（半周期）反转一次电平。
+
+\textbf{计算步骤}：
+
+\begin{enumerate}
+    \item \textbf{机器周期计算}：
+    \begin{equation}
+        T_{机器周期} = \frac{12}{f_{晶振}} = \frac{12}{11.0592 \text{ MHz}} \approx 1.085 \mu\text{s}
+    \end{equation}
+    
+    \item \textbf{所需计数次数}：
+    \begin{equation}
+        N = \frac{T_{中断间隔}}{T_{机器周期}} = \frac{100 \mu\text{s}}{1.085 \mu\text{s}} \approx 92.16 \approx 92
+    \end{equation}
+    
+    \item \textbf{重载值计算}：
+    \begin{equation}
+        \text{重载值} = 256 - N = 256 - 92 = 164 = \text{0xA4H}
+    \end{equation}
+\end{enumerate}
+
+因此，设置\texttt{TH0 = 0xA4}和\texttt{TL0 = 0xA4}，即可实现100 $\mu$s的定时中断。
+
+\subsection{并行I/O端口操作}
+
+\textbf{P0端口（输入配置）}：
+\begin{itemize}
+    \item P0为开漏输出结构，作为输入时必须外接上拉电阻
+    \item 软件配置：写入\texttt{P0 = 0xFF}使所有引脚处于高阻态
+    \item 此时可通过外部电路（如DIP开关）控制引脚电平
+\end{itemize}
+
+\textbf{P1端口（输出配置）}：
+\begin{itemize}
+    \item P1具有内部上拉电阻，可直接驱动LED等负载
+    \item 通过\texttt{P1 = P0}实现数据的实时传输
+\end{itemize}
+
+\subsection{中断系统配置}
+
+本实验使用定时器0的溢出中断，配置步骤如下：
+
+\begin{enumerate}
+    \item \texttt{EA = 1}：使能CPU总中断开关
+    \item \texttt{ET0 = 1}：使能定时器0中断
+    \item \texttt{TR0 = 1}：启动定时器0运行
+\end{enumerate}
+
+当定时器溢出时，CPU自动暂停主循环，跳转执行中断服务程序\texttt{void Timer0\_ISR(void) interrupt 1}，完成电平反转后返回主循环继续执行，实现真正的"并发"处理。
+
+\section{实验电路设计}
+
+\subsection{电路组成}
+
+基于Proteus设计的仿真电路主要包含以下模块：
+
+\begin{enumerate}
+    \item \textbf{核心控制单元}：AT89C51单片机，晶振频率设置为11.0592 MHz
+    \item \textbf{输入模块}：
+    \begin{itemize}
+        \item 8位DIP开关（DIPSW\_8）连接至P0.0$\sim$P0.7
+        \item 8位排阻（10k$\Omega$）作为P0端口的上拉电阻
+    \end{itemize}
+    \item \textbf{输出显示模块}：
+    \begin{itemize}
+        \item 8个LED指示灯连接至P1.0$\sim$P1.7
+        \item 每个LED串联330$\Omega$限流电阻
+    \end{itemize}
+    \item \textbf{波形测试模块}：虚拟示波器连接至P2.1引脚
+\end{enumerate}
+
+\subsection{电路仿真图}
+
+图\ref{fig:proteus1}展示了完整的Proteus仿真电路，包括AT89C51单片机、输入开关阵列、LED显示阵列及其连接关系。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{image/1.png}
+    \caption{Proteus电路仿真设计图}
+    \label{fig:proteus1}
+\end{figure}
+
+图\ref{fig:proteus2}展示了带有示波器的完整测试环境，用于观测P2.1引脚产生的方波信号质量。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{image/2.png}
+    \caption{带示波器的Proteus仿真测试环境}
+    \label{fig:proteus2}
+\end{figure}
+
+\section{程序设计}
+
+\subsection{程序架构}
+
+本程序采用"主循环+中断服务"的经典嵌入式架构：
+\begin{itemize}
+    \item \textbf{主循环}：负责P0到P1的数据传输
+    \item \textbf{中断服务程序}：负责P2.1方波生成
+\end{itemize}
+
+\subsection{完整源代码}
+
+图\ref{fig:code}展示了在Keil C51环境下编写的完整程序代码。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{image/3.png}
+    \caption{Keil C51程序代码截图}
+    \label{fig:code}
+\end{figure}
+
+\subsection{代码详解}
+
+\begin{lstlisting}[caption={8051定时器中断与I/O操作程序}]
+/*
+ * 实验名称：定时器0中断产生方波与P0到P1数据传输
+ * 作者：
+ * 学号：
+ * 晶振频率：11.0592MHz
+ * 功能：在P2.1产生200us周期方波，同时实现P0到P1的数据传输
+ */
+#include <reg51.h>
+
+// 定义P2.1引脚，用于方波输出
+sbit P2_1 = P2^1;
+
+/*
+ * 函数名称：Timer0_ISR
+ * 功能描述：定时器0中断服务程序
+ * 触发周期：每100us进入一次
+ * 实现方式：反转P2.1电平，产生200us周期方波
+ */
+void Timer0_ISR(void) interrupt 1
+{
+    P2_1 = ~P2_1;  // 电平反转
+    // 模式2自动重载，无需手动重装TH0
+}
+
+/*
+ * 函数名称：main
+ * 功能描述：主函数，完成系统初始化和数据传输
+ */
+void main(void)
+{
+    // ========== 步骤1：I/O端口初始化 ==========
+    P0 = 0xFF;  // 配置P0为输入模式（高阻态）
+    P1 = 0x00;  // 配置P1为输出模式，初始全灭
+    
+    // ========== 步骤2：定时器0初始化 ==========
+    TMOD = 0x02;  // 设置T0为模式2（8位自动重载）
+    
+    // ========== 步骤3：设置定时器初值 ==========
+    TH0 = 0xA4;   // 重载值164（100us@11.0592MHz）
+    TL0 = 0xA4;   // 计数初值，确保第一次计时准确
+    
+    // ========== 步骤4：中断系统配置 ==========
+    EA  = 1;      // 使能全局中断
+    ET0 = 1;      // 使能定时器0中断
+    
+    // ========== 步骤5：启动定时器 ==========
+    TR0 = 1;      // 启动定时器0运行
+    
+    // ========== 步骤6：主循环数据传输 ==========
+    while (1)     // 无限循环
+    {
+        P1 = P0;  // 实时读取P0数据并输出到P1
+    }
+}
+\end{lstlisting}
+
+\subsection{程序流程说明}
+
+\begin{enumerate}
+    \item \textbf{初始化阶段}：配置I/O端口、定时器参数和中断系统
+    \item \textbf{启动阶段}：启动定时器0开始计数
+    \item \textbf{运行阶段}：
+    \begin{itemize}
+        \item 主循环持续执行\texttt{P1 = P0}，实现数据透明传输
+        \item 每隔100 $\mu$s，硬件触发定时器中断
+        \item CPU暂停主循环，执行\texttt{Timer0\_ISR}反转P2.1电平
+        \item 中断返回，继续主循环
+    \end{itemize}
+\end{enumerate}
+
+\section{实验结果与分析}
+
+\subsection{I/O数据传输功能验证}
+
+\textbf{测试方法}：在Proteus仿真运行状态下，依次拨动8位DIP开关的各个位。
+
+\textbf{实验现象}：
+\begin{itemize}
+    \item 当开关拨至ON位置（接地）时，对应P0引脚为低电平，P1对应LED熄灭
+    \item 当开关拨至OFF位置（开路）时，上拉电阻使P0引脚为高电平，P1对应LED点亮
+    \item LED状态变化与开关操作完全同步，无明显延迟
+\end{itemize}
+
+\textbf{结果分析}：实验现象完全符合设计预期。主循环中的\texttt{while(1)}以极高的频率（$\mu$s级）执行\texttt{P1 = P0}语句，实现了P0到P1的实时数据传输。虽然定时器中断会周期性打断主循环，但由于中断服务程序执行时间极短（仅一条位操作指令），对数据传输的实时性影响可以忽略不计。
+
+\subsection{方波信号质量验证}
+
+\textbf{测试方法}：启动Proteus仿真，打开连接至P2.1的虚拟示波器，观察并测量波形参数。
+
+\textbf{测量结果}：
+\begin{itemize}
+    \item 波形类型：连续稳定的方波
+    \item 高电平持续时间：$T_H \approx 100 \mu$s
+    \item 低电平持续时间：$T_L \approx 100 \mu$s
+    \item 完整周期：$T = T_H + T_L \approx 200 \mu$s
+    \item 频率：$f = 1/T = 5$ kHz
+\end{itemize}
+
+\textbf{结果分析}：
+\begin{enumerate}
+    \item 测量周期200 $\mu$s与设计要求完全一致，误差在仿真精度范围内
+    \item 定时器初值\texttt{0xA4}的计算准确无误
+    \item 中断服务程序被精确地每100 $\mu$s调用一次
+    \item 方波占空比约为50\%，符合对称方波特征
+    \item 波形稳定无抖动，证明定时器模式2的自动重载机制工作正常
+\end{enumerate}
+
+\subsection{系统并发性能验证}
+
+通过同时观察LED状态变化和示波器波形，验证了以下关键特性：
+
+\begin{itemize}
+    \item P0到P1的数据传输与P2.1方波生成完全独立
+    \item 两个任务可以"同时"稳定运行，互不干扰
+    \item 中断响应及时，未出现方波失真或数据传输延迟
+\end{itemize}
+
+这充分体现了8051中断系统的实时性和可靠性，以及"主循环+中断"架构在嵌入式系统中的优势。
+
+\section{实验总结与体会}
+
+\subsection{实验结论}
+
+本次实验成功实现了基于8051单片机的多任务并发控制系统，达成了全部设计目标：
+
+\begin{enumerate}
+    \item \textbf{I/O控制}：通过配置P0为输入、P1为输出，实现了8位并行数据的实时传输，验证了8051端口的灵活性
+    \item \textbf{定时器应用}：正确配置定时器0为模式2，通过精确计算重载值\texttt{0xA4}，实现了100 $\mu$s的定时中断
+    \item \textbf{中断编程}：编写了高效的中断服务程序，利用硬件中断机制在后台生成周期为200 $\mu$s的精确方波
+    \item \textbf{并发处理}：主循环与中断服务程序协同工作，实现了数据传输与波形生成的真正"并发"执行
+\end{enumerate}
+
+\subsection{技术要点总结}
+
+\begin{itemize}
+    \item \textbf{定时器模式选择}：模式2的自动重载特性是产生等间隔中断的最优方案
+    \item \textbf{初值计算方法}：必须考虑机器周期（晶振频率的1/12）进行精确计算
+    \item \textbf{P0端口特性}：开漏结构决定了其作为输入时必须配置上拉电阻
+    \item \textbf{中断优先级}：本实验只用了一个中断源，多中断时需合理配置优先级
+\end{itemize}
+
+\subsection{实验心得}
+
+通过本次实验，我深刻认识到：
+
+\begin{enumerate}
+    \item \textbf{理论与实践结合}：课堂学习的定时器原理、中断机制，只有通过实际编程和仿真才能真正掌握
+    \item \textbf{精确计算的重要性}：嵌入式系统对时序要求极高，任何计算误差都会导致功能异常
+    \item \textbf{工具链掌握}：熟练使用Keil+Proteus开发流程，是嵌入式开发的基础技能
+    \item \textbf{调试思维培养}：通过示波器观测波形、LED观察状态，培养了硬件调试思维
+\end{enumerate}
+
+本次实验不仅巩固了8051单片机的核心知识，更为后续学习更复杂的嵌入式系统打下了坚实基础。
+
+\vspace{1cm}
+
+\begin{flushright}
+    \textbf{实验人：} \\
+    \textbf{日期：2025年10月25日}
+\end{flushright}
+
+\end{document}

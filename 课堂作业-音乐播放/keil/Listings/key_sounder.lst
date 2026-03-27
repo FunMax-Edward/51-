@@ -1,0 +1,157 @@
+C51 COMPILER V9.60.7.0   KEY_SOUNDER                                                       10/23/2025 19:01:43 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE KEY_SOUNDER
+OBJECT MODULE PLACED IN .\Objects\key_sounder.obj
+COMPILER INVOKED BY: C:\Program Files\Keilc51\C51\BIN\C51.EXE key_sounder.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND 
+                    -PRINT(.\Listings\key_sounder.lst) TABS(2) OBJECT(.\Objects\key_sounder.obj)
+
+line level    source
+
+   1          /*
+   2           * 8051 自动播放蜂鸣器示例
+   3           * - 上电后自动按节拍播放一段旋律（默认：欢乐颂，公共领域）
+   4           * - 如需播放其他歌曲（例如 YMCA），请将旋律表替换为对应音符与时值
+   5           *   注意：避免分享受版权保护的完整旋律；你可以自行录入或仅保留片段
+   6           */
+   7          
+   8          #include <reg51.h>
+   9          
+  10          sbit Sounder = P3^0;  // 蜂鸣器引脚
+  11          
+  12          // 中音 C D E F G A B（C4~B4）对应的定时器重载值 (12MHz 晶振)
+  13          // 公式：reload = 65536 - 500000 / f
+  14          // 其中 f 为所需频率，单位 Hz；由于每次溢出翻转引脚，因而分母为 2*T
+  15          static const unsigned int FreqTable[] = {
+  16              63628, // C4  262Hz (Do)
+  17              63836, // D4  294Hz (Re)
+  18              64016, // E4  330Hz (Mi)
+  19              64100, // F4  349Hz (Fa)
+  20              64260, // G4  392Hz (Sol)
+  21              64400, // A4  440Hz (La)
+  22              64520  // B4  494Hz (Si)
+  23          };
+  24          
+  25          #define NOTE_C   0
+  26          #define NOTE_D   1
+  27          #define NOTE_E   2
+  28          #define NOTE_F   3
+  29          #define NOTE_G   4
+  30          #define NOTE_A   5
+  31          #define NOTE_B   6
+  32          #define NOTE_REST 255  // 休止
+  33          
+  34          // 节拍与时值（以四分音符为 1 拍）
+  35          #define TEMPO_BPM 120
+  36          #define BEAT_MS   (60000UL / TEMPO_BPM) // 四分音符时长
+  37          #define WN   (4 * BEAT_MS)  // 全音符
+  38          #define HN   (2 * BEAT_MS)  // 二分音符
+  39          #define QN   (1 * BEAT_MS)  // 四分音符
+  40          #define EN   (BEAT_MS / 2)  // 八分音符
+  41          #define SN   (BEAT_MS / 4)  // 十六分音符
+  42          
+  43          typedef struct {
+  44              unsigned char note;     // NOTE_C..NOTE_B 或 NOTE_REST
+  45              unsigned int  duration; // 毫秒
+  46          } Tone;
+  47          
+  48          volatile unsigned char reloadHi, reloadLo;
+  49          
+  50          static void Timer0_Init(void);
+  51          static void delay_ms(unsigned int ms);
+  52          static void play_note(unsigned char note, unsigned int duration_ms);
+  53          static void play_song(const Tone* song, unsigned int length);
+  54          
+C51 COMPILER V9.60.7.0   KEY_SOUNDER                                                       10/23/2025 19:01:43 PAGE 2   
+
+  55          // 示例旋律：欢乐颂（公共领域），调性：C 大调，简化节奏
+  56          static const Tone ODE_TO_JOY[] = {
+  57              {NOTE_E, QN}, {NOTE_E, QN}, {NOTE_F, QN}, {NOTE_G, QN},
+  58              {NOTE_G, QN}, {NOTE_F, QN}, {NOTE_E, QN}, {NOTE_D, QN},
+  59              {NOTE_C, QN}, {NOTE_C, QN}, {NOTE_D, QN}, {NOTE_E, QN},
+  60              {NOTE_E, HN}, {NOTE_D, HN},
+  61              {NOTE_D, WN},
+  62          };
+  63          
+  64          // 如需播放 YMCA：请将下方 song 和 len 替换为你自行录入的音符序列
+  65          void main(void) {
+  66   1          Timer0_Init(); // 初始化定时器0
+  67   1          EA = 1;        // 开放总中断
+  68   1      
+  69   1          while (1) {
+  70   2              play_song(ODE_TO_JOY, sizeof(ODE_TO_JOY)/sizeof(ODE_TO_JOY[0]));
+  71   2              delay_ms(1000); // 歌曲间隔
+  72   2          }
+  73   1      }
+  74          
+  75          // 定时器0初始化
+  76          static void Timer0_Init(void) {
+  77   1          TMOD &= 0xF0; // 清空T0控制位
+  78   1          TMOD |= 0x01; // 设置T0为16位定时器模式
+  79   1          ET0 = 1;      // 允许T0中断
+  80   1          TR0 = 0;      // 先关闭定时器
+  81   1      }
+  82          
+  83          // 定时器0中断服务程序
+  84          void Timer0_ISR(void) interrupt 1 {
+  85   1          TH0 = reloadHi;
+  86   1          TL0 = reloadLo;
+  87   1          Sounder = ~Sounder; // 翻转蜂鸣器IO口电平
+  88   1      }
+  89          
+  90          // 简单延时（约 1ms 级），在 12MHz、Keil 优化默认设置下经验值
+  91          static void delay_ms(unsigned int ms) {
+  92   1          unsigned int i, j;
+  93   1          for (i = 0; i < ms; i++) {
+  94   2              for (j = 0; j < 120; j++);
+  95   2          }
+  96   1      }
+  97          
+  98          // 播放单个音符；为避免连音，默认在音长结尾留 10% 的间隙
+  99          static void play_note(unsigned char note, unsigned int duration_ms) {
+ 100   1          unsigned int sound_ms = (duration_ms * 9) / 10; // 发声 90%
+ 101   1          unsigned int gap_ms   = duration_ms - sound_ms; // 间隙 10%
+ 102   1      
+ 103   1          if (note == NOTE_REST) {
+ 104   2              TR0 = 0;
+ 105   2              Sounder = 0;
+ 106   2              delay_ms(duration_ms);
+ 107   2              return;
+ 108   2          }
+ 109   1      
+ 110   1          if (note <= NOTE_B) {
+ 111   2              unsigned int reload = FreqTable[note];
+ 112   2              reloadHi = (unsigned char)(reload >> 8);
+ 113   2              reloadLo = (unsigned char)(reload & 0xFF);
+ 114   2              TH0 = reloadHi;
+ 115   2              TL0 = reloadLo;
+ 116   2              TR0 = 1;            // 开始发声
+C51 COMPILER V9.60.7.0   KEY_SOUNDER                                                       10/23/2025 19:01:43 PAGE 3   
+
+ 117   2              delay_ms(sound_ms); // 保持音长
+ 118   2              TR0 = 0;            // 停止
+ 119   2              Sounder = 0;        // 拉低，避免残响
+ 120   2              if (gap_ms) delay_ms(gap_ms);
+ 121   2          }
+ 122   1      }
+ 123          
+ 124          static void play_song(const Tone* song, unsigned int length) {
+ 125   1          unsigned int i;
+ 126   1          for (i = 0; i < length; i++) {
+ 127   2              play_note(song[i].note, song[i].duration);
+ 128   2          }
+ 129   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    283    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     61      14
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

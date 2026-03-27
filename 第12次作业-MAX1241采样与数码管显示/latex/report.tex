@@ -1,0 +1,147 @@
+\documentclass[a4paper,12pt]{ctexart}
+\usepackage{geometry}
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{eso-pic}
+
+% 全局水印设置
+\AddToShipoutPictureBG{%
+    \begin{tikzpicture}[remember picture, overlay]
+        \node[opacity=0.2] at (current page.center) {\includegraphics[width=0.6\textwidth]{image/henan.png}};
+    \end{tikzpicture}%
+}
+
+% 代码样式设置
+\lstset{
+    language=C,
+    basicstyle=\small\ttfamily,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{purple},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    frame=single,
+    breaklines=true,
+    tabsize=4,
+    captionpos=b
+}
+
+% 水印图片命令
+\newcommand{\watermarkedimg}[3]{
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=#3\textwidth]{#1}
+        \caption{#2}
+    \end{figure}
+}
+
+% 信息定义
+\newcommand{\studentName}{}
+\newcommand{\studentID}{}
+\newcommand{\college}{}
+\newcommand{\major}{}
+\newcommand{\instructor}{高伟}
+\newcommand{\expName}{基于 MAX1241 的电压采集与显示实验}
+
+\title{\textbf{\expName}}
+\author{\studentName}
+\date{\today}
+
+\begin{document}
+
+% 封面
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    \includegraphics[width=0.4\textwidth]{image/henan.png} \\
+    \vspace{2cm}
+    {\Huge \bfseries \expName \par}
+    \vspace{3cm}
+    {\Large
+    \begin{tabular}{rl}
+        \textbf{学生姓名：} & \studentName \\
+        \textbf{学号：} & \studentID \\
+        \textbf{学院：} & \college \\
+        \textbf{专业：} & \major \\
+        \textbf{指导教师：} & \instructor \\
+    \end{tabular}
+    \par}
+    \vfill
+    {\large \today \par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{实验目的}
+1. 掌握串行A/D转换器MAX1241的工作原理及与单片机的接口方法。
+2. 掌握单片机定时器中断的使用方法。
+3. 掌握数码管动态扫描显示的原理与实现。
+4. 能够使用Proteus进行电路仿真，使用Keil进行C语言编程。
+
+\section{实验原理}
+\subsection{MAX1241简介}
+MAX1241是一款低功耗、12位串行模数转换器(ADC)。它采用SPI/MICROWIRE兼容的串行接口。
+\begin{itemize}
+    \item \textbf{CS (片选)}: 拉低CS启动转换。
+    \item \textbf{DOUT (数据输出)}: 转换完成后，DOUT变高。随后在SCLK的控制下输出数据。
+    \item \textbf{SCLK (时钟)}: 用于同步数据输出。
+\end{itemize}
+
+\subsection{数码管动态扫描}
+本实验使用4位共阴极数码管显示电压值。利用人眼的视觉暂留效应，通过定时器中断快速轮流点亮每一位数码管，从而实现多位数字的同时显示。
+
+\section{硬件设计}
+本实验使用Proteus软件进行电路设计。主要元件包括AT89C51单片机、MAX1241 ADC芯片、7SEG-MPX4-CC（4位共阴极数码管）等。
+\begin{itemize}
+    \item MAX1241的CS接P1.2，CLK接P1.1，DOUT接P1.0。
+    \item 数码管段选接P0口，位选通过P2口的低4位控制。
+\end{itemize}
+
+电路设计界面如下图所示：
+\watermarkedimg{image/1.png}{Proteus电路设计界面}{0.9}
+
+\section{软件设计}
+软件部分使用Keil C51进行编写。主要包括MAX1241驱动程序、定时器中断服务程序（用于数码管扫描）和主函数。
+
+\subsection{程序流程}
+1. 初始化定时器0，开启中断。
+2. 主循环中不断读取MAX1241的转换结果。
+3. 将12位ADC数值（0-4095）转换为4位十进制数，存入显示缓冲区。
+4. 定时器中断每隔约2ms触发一次，刷新数码管显示。
+
+Keil代码编写界面如下图所示：
+\watermarkedimg{image/3.png}{Keil代码编写界面}{0.9}
+
+\subsection{核心代码}
+\lstinputlisting[caption={main.c}]{../keil/main.c}
+
+\section{实验结果}
+在Proteus中运行仿真，调节MAX1241输入的模拟电压，观察数码管显示的数值变化。
+仿真运行时的界面如下图所示：
+\watermarkedimg{image/2.png}{Proteus仿真运行界面}{0.9}
+
+\section{视频讲解}
+本实验的详细讲解视频已发布至Bilibili。
+\begin{itemize}
+    \item \textbf{视频标题}：【课程作业 | 基于 MAX1241 的电压采集与显示实验】
+    \item \textbf{观看链接}：\href{https://www.bilibili.com/video/BV1uYmvBeEAu/?share_source=copy_web&vd_source=1cbb604e52a2c853836fce829d05f64d}{点击此处观看视频}
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{image/1.png}
+    \caption{视频封面}
+\end{figure}
+
+\section{实验总结}
+通过本次实验，我成功实现了基于MAX1241的电压采集系统。深入理解了串行ADC的时序控制方法，以及单片机多任务处理（主循环读取数据+中断刷新显示）的编程思想。实验过程中遇到的问题及解决方法锻炼了我的调试能力。
+
+\end{document}

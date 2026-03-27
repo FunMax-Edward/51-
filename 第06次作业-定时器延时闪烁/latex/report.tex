@@ -1,0 +1,308 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{ctex}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{eso-pic}
+\usepackage{tikz}
+
+% 页面设置
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+
+% 添加水印
+\AddToShipoutPicture{%
+    \begin{tikzpicture}[remember picture,overlay]
+        \node[opacity=0.1] at (current page.center) {%
+            \includegraphics[width=0.4\textwidth]{iamge/henan.png}%
+        };
+    \end{tikzpicture}%
+}
+
+% 代码样式设置
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue}\bfseries,
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=8pt,
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    breaklines=true,
+    breakatwhitespace=false,
+    tabsize=4,
+    captionpos=b
+}
+
+% 页眉页脚
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{单片机原理实验报告}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\begin{document}
+
+% 标题页
+\begin{titlepage}
+    \centering
+    \vspace*{0.5cm}
+    
+    % 河南大学Logo
+    \includegraphics[width=0.2\textwidth]{iamge/henan.png}
+    \vspace{0.5cm}
+    
+    {\LARGE \textbf{河南大学} \par}
+    \vspace{0.2cm}
+    {\Large 电子信息专业 \par}
+    \vspace{1.5cm}
+    
+    {\Huge \textbf{单片机原理} \par}
+    \vspace{0.3cm}
+    {\huge \textbf{实验报告} \par}
+    \vspace{1.5cm}
+    
+    {\Large \textbf{实验名称:} \par}
+    \vspace{0.2cm}
+    {\LARGE 定时器方波生成与占空比调整实验 \par}
+    \vspace{2cm}
+    
+    \begin{tabular}{rl}
+        \Large \textbf{姓\quad 名:} & \Large  \\[0.4cm]
+        \Large \textbf{学\quad 号:} & \Large  \\[0.4cm]
+        \Large \textbf{专\quad 业:} & \Large 电子信息 \\[0.4cm]
+        \Large \textbf{任课教师:} & \Large 高伟 \\[0.4cm]
+        \Large \textbf{实验日期:} & \Large 2025年10月15日 \\[0.4cm]
+    \end{tabular}
+    
+    \vfill
+\end{titlepage}
+
+% 正文开始
+\section{实验目的}
+
+\begin{enumerate}
+    \item 理解8051单片机定时器的工作原理和编程方法
+    \item 掌握定时器模式1(16位定时器模式)的配置和应用
+    \item 学习如何利用定时器生成指定占空比的方波信号
+    \item 掌握从汇编语言到C语言的程序转换方法
+    \item 熟练使用Keil和Proteus进行单片机仿真与调试
+\end{enumerate}
+
+\section{实验原理}
+
+\subsection{定时器工作模式}
+
+8051单片机的定时器/计数器有四种工作模式,本实验使用模式1,即16位定时器模式。在此模式下:
+
+\begin{itemize}
+    \item TMOD寄存器用于设置定时器的工作模式
+    \item TH0和TL0组成16位定时器计数器
+    \item 通过设置初值可以控制定时时间
+    \item 利用定时中断可以实现精确的时序控制
+\end{itemize}
+
+\subsection{方波生成原理}
+
+方波是一种周期性的数字信号,由高电平和低电平交替组成。占空比是高电平时间占整个周期的百分比。本实验要求:
+
+\begin{itemize}
+    \item 生成50\%占空比的方波(高低电平时间相等)
+    \item 使用定时器0(Timer 0)生成时间基准
+    \item 通过P1.5引脚输出方波信号
+    \item 定时器初值设置: TH0=0xFF, TL0=0xF2 (对应十进制65522)
+\end{itemize}
+
+\section{实验内容}
+
+本实验分为两个部分:
+
+\begin{enumerate}
+    \item \textbf{汇编语言实现:} 根据Example 9-4的示例程序,使用汇编语言实现50\%占空比方波生成
+    \item \textbf{C语言改写:} 将汇编程序改写为C语言,并根据老师要求修改代码结构和功能
+\end{enumerate}
+
+\section{实验步骤}
+
+\subsection{仿真环境搭建}
+
+使用Proteus软件搭建仿真电路,包括:
+
+\begin{itemize}
+    \item 两个AT89C51单片机芯片
+    \item 一个双通道示波器,用于对比观察波形
+    \item 将两个单片机的P1.5引脚分别连接到示波器的两个通道
+    \item 配置晶振频率和电源
+\end{itemize}
+
+图\ref{fig:simulation}展示了完整的仿真环境界面。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{iamge/1.png}
+    \caption{Proteus仿真环境界面}
+    \label{fig:simulation}
+\end{figure}
+
+\subsection{汇编语言转C语言}
+
+原始的汇编语言程序如图\ref{fig:original}所示,主要包括:
+
+\begin{itemize}
+    \item 定时器模式配置: \texttt{MOV TMOD, \#01}
+    \item 定时器初值加载: \texttt{MOV TL0, \#0F2H} 和 \texttt{MOV TH0, \#0FFH}
+    \item P1.5引脚翻转: \texttt{CPL P1.5}
+    \item 延迟调用和循环跳转
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{iamge/3.png}
+    \caption{原始汇编语言程序}
+    \label{fig:original}
+\end{figure}
+
+将汇编语言转换为C语言后,代码结构更加清晰,易于理解和维护。
+
+\subsection{代码修改与优化}
+
+根据老师的要求,对C语言程序进行了修改和优化,主要改进包括:
+
+\begin{itemize}
+    \item 优化程序结构,增强代码可读性
+    \item 调整定时参数,确保精确的50\%占空比
+    \item 添加必要的注释和说明
+    \item 改进延迟函数的实现方式
+\end{itemize}
+
+修改后的C语言程序如图\ref{fig:modified}所示。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{iamge/4.png}
+    \caption{修改后的C语言程序}
+    \label{fig:modified}
+\end{figure}
+
+\subsection{仿真与波形观察}
+
+将两个版本的程序分别编译并下载到两个单片机中,运行仿真后观察示波器波形。
+
+图\ref{fig:waveform}显示了示波器捕获的波形对比:
+
+\begin{itemize}
+    \item 通道A(黄色): 修改前程序生成的波形
+    \item 通道B(蓝色): 修改后程序生成的波形
+    \item 两个波形都呈现标准的方波特征
+    \item 占空比均为50\%,高低电平时间相等
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{iamge/2.png}
+    \caption{示波器波形对比图}
+    \label{fig:waveform}
+\end{figure}
+
+\section{实验结果分析}
+
+\subsection{波形特性分析}
+
+通过示波器观察,两个版本的程序都成功生成了50\%占空比的方波信号:
+
+\begin{enumerate}
+    \item \textbf{周期性:} 波形呈现规律的周期性变化
+    \item \textbf{占空比:} 高电平和低电平时间基本相等,符合50\%占空比要求
+    \item \textbf{稳定性:} 波形稳定,没有明显的抖动或失真
+    \item \textbf{幅度:} 电压幅度符合TTL电平标准(0V-5V)
+\end{enumerate}
+
+\subsection{程序对比分析}
+
+\begin{table}[H]
+    \centering
+    \caption{汇编语言与C语言程序对比}
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{对比项} & \textbf{汇编语言} & \textbf{C语言} \\
+        \midrule
+        代码可读性 & 较低 & 高 \\
+        开发效率 & 较低 & 高 \\
+        代码长度 & 较短 & 适中 \\
+        执行效率 & 高 & 较高 \\
+        可移植性 & 差 & 好 \\
+        维护难度 & 高 & 低 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{定时器参数计算}
+
+定时器初值的计算方法:
+
+假设晶振频率为11.0592MHz,机器周期为:
+$$T_{机器周期} = \frac{12}{f_{晶振}} = \frac{12}{11.0592 \times 10^6} \approx 1.085 \mu s$$
+
+定时时间计算:
+$$T_{定时} = (65536 - 初值) \times T_{机器周期}$$
+
+对于初值0xFFF2(65522):
+$$T_{定时} = (65536 - 65522) \times 1.085 \mu s = 14 \times 1.085 \mu s \approx 15.19 \mu s$$
+
+\section{实验心得与总结}
+
+通过本次实验,我获得了以下收获:
+
+\begin{enumerate}
+    \item \textbf{深入理解定时器:} 掌握了8051单片机定时器的配置方法和工作原理,理解了定时器模式1的特点和应用场景。
+    
+    \item \textbf{编程能力提升:} 学会了将汇编语言程序转换为C语言,理解了两种语言在单片机编程中的优缺点,提高了代码转换和优化能力。
+    
+    \item \textbf{仿真工具应用:} 熟练掌握了Keil和Proteus的联合仿真方法,学会使用示波器观察和分析波形,提高了调试能力。
+    
+    \item \textbf{波形生成技术:} 理解了如何利用定时器中断和IO口翻转生成方波信号,掌握了占空比的控制方法。
+    
+    \item \textbf{工程实践经验:} 通过完整的实验流程,从需求分析、程序设计、编码实现到仿真验证,积累了宝贵的工程实践经验。
+\end{enumerate}
+
+\subsection{遇到的问题及解决}
+
+在实验过程中遇到了以下问题:
+
+\begin{itemize}
+    \item \textbf{问题1:} 初期汇编转C时,对寄存器操作的C语言表达不够熟练
+    \item \textbf{解决:} 查阅了8051的C语言编程手册,学习了特殊功能寄存器的定义和使用方法
+    
+    \item \textbf{问题2:} 示波器波形显示不稳定
+    \item \textbf{解决:} 调整了示波器的触发设置和时基,使波形稳定显示
+    
+    \item \textbf{问题3:} 对定时器初值的计算理解不够深入
+    \item \textbf{解决:} 通过公式推导和实际测试,加深了对定时器工作机制的理解
+\end{itemize}
+
+\subsection{改进建议}
+
+未来可以在以下方面进一步改进和拓展:
+
+\begin{enumerate}
+    \item 尝试生成不同占空比的方波(如25\%、75\%等)
+    \item 实现可调占空比的PWM信号发生器
+    \item 使用中断方式替代查询方式,提高程序效率
+    \item 添加串口通信功能,实现参数的动态调整
+    \item 在实际硬件电路上验证程序功能
+\end{enumerate}
+
+\section{结论}
+
+本实验成功实现了使用8051单片机定时器生成50\%占空比方波的功能。通过Keil编程和Proteus仿真,验证了汇编语言和C语言两种实现方式的正确性。实验结果表明,定时器模式1能够精确控制时序,生成稳定的方波信号。C语言相比汇编语言具有更好的可读性和可维护性,更适合复杂程序的开发。
+
+本次实验不仅巩固了单片机定时器的理论知识,还提高了实践编程和仿真调试能力,为后续的单片机应用开发奠定了良好基础。
+
+\end{document}

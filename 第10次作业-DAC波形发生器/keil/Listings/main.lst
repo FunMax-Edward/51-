@@ -1,0 +1,435 @@
+C51 COMPILER V9.60.7.0   MAIN                                                              11/20/2025 19:57:44 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: C:\Program Files\Keilc51\C51\BIN\C51.EXE main.c LARGE OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND P
+                    -RINT(.\Listings\main.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include <reg51.h>
+   2          #include <math.h>
+   3          
+   4          #define uchar unsigned char
+   5          #define uint unsigned int
+   6          #define DA_DATA  P0    //DAC0832数据口
+   7          #define AMP_DEFAULT      5.0f   //默认幅值  单位：V
+   8          #define AMP_MAX          12.0f   //最大幅值为12
+   9          #define AMP_MIN          0.0f    //最小幅值
+  10          #define T                1000     //计时周期  单位：us
+  11          #define CYCLE_DEFAULT    1000    //默认正弦周期   单位：us
+  12          #define CYCLE_MAX        20000    //最大周期
+  13          #define CYCLE_MIN    1000
+  14          #define PI               3.1415926f 
+  15          
+  16          /****************************变量*******************************/
+  17          uint Angle = 0;   //角度  0-360
+  18          int time = 0;     //计时
+  19          int cycle_T = 0;    //正弦周期
+  20          float Amp = 0.0f;
+  21          uchar wave_type = 0; // 0: 正弦波, 1: 三角波, 2: 锯齿波
+  22          int tem = 0; // 用于存储键盘输入的数字
+  23          float val = 0; // 用于存储计算后的幅值
+  24          uint timer = 0; // 用于存储计算后的周期
+  25          uchar flag = 0; // 0: 修改幅值, 1: 修改周期
+  26          bit equal_pressed = 0; // 等号键状态
+  27           
+  28          //定义DAC0832接口
+  29          sbit DA_WR = P1^1;   //写输入信号
+  30          sbit DA_CS = P1^0;   //片选信号
+  31           
+  32           
+  33          //定义按键接口
+  34          sbit key0 = P1^2;  //增大周期
+  35          sbit key1 = P1^3;  //减小周期
+  36          sbit key2 = P1^4;  //增大幅值
+  37          sbit key3 = P1^5;  //减小幅值
+  38          sbit key4 = P1^6;  //切换波形
+  39           
+  40          //延时
+  41          void delayms(int x)
+  42           {  uint i,j;
+  43   1          for(i=x;i>0;i--)
+  44   1          for(j=110;j>0;j--);
+  45   1       }
+  46           
+  47          /**********************************
+  48          外设初始化函数
+  49          ***********************************/
+  50          void da_init()    
+  51          {
+  52   1         DA_WR = 0;
+  53   1         DA_CS = 0;
+  54   1         DA_DATA = 0;
+C51 COMPILER V9.60.7.0   MAIN                                                              11/20/2025 19:57:44 PAGE 2   
+
+  55   1         key0 = 1;   //按键置高
+  56   1         key1 = 1;   //按键置高
+  57   1         key2 = 1;   //按键置高
+  58   1         key3 = 1;   //按键置高
+  59   1         key4 = 1;   //按键置高
+  60   1      }
+  61          /**********************************
+  62          定时器初始化函数
+  63          ***********************************/
+  64          void init()   
+  65          {
+  66   1         TMOD = 0x01; //设置定时器工作方式，第二位为定时器0
+  67   1         TH0 = (65536 - T)/256; //定时器0高8位  定时时间1ms
+  68   1         TL0 = (65536 - T)%256; //定时器0低8位
+  69   1         TR0 = 1;    //打开定时器
+  70   1         ET0 = 1;    //开定时器中断
+  71   1         EA = 1;     //开总中断
+  72   1      }
+  73           
+  74          /**********************************
+  75          按键检测函数
+  76          ***********************************/
+  77          void key_check()
+  78          {
+  79   1         /*按键端口置高*/
+  80   1         key0 = 1;
+  81   1         key1 = 1;
+  82   1         key2 = 1;
+  83   1         key3 = 1;
+  84   1          key4 = 1;
+  85   1       
+  86   1         /*增大周期*/
+  87   1         if(key0 == 0)
+  88   1         {
+  89   2            delayms(5);  //按键消抖
+  90   2          if(key0 == 0)   
+  91   2          {
+  92   3            cycle_T = cycle_T + 2000;   //每次增加2000us
+  93   3            /*限幅*/
+  94   3            if (cycle_T > CYCLE_MAX)
+  95   3            {
+  96   4              cycle_T =  CYCLE_MAX;
+  97   4            }
+  98   3          }
+  99   2          while(!key0); //等待按键松开
+ 100   2         }
+ 101   1         /*减小周期*/
+ 102   1         if(key1 == 0)
+ 103   1         {
+ 104   2            delayms(5);  //按键消抖
+ 105   2          if(key1 == 0)   
+ 106   2          {
+ 107   3            cycle_T = cycle_T - 2000;   //每次减小2000us
+ 108   3            /*限幅*/
+ 109   3            if (cycle_T < CYCLE_MIN)
+ 110   3            {
+ 111   4              cycle_T =  CYCLE_MIN;
+ 112   4            }
+ 113   3          }
+ 114   2          while(!key1); //等待按键松开
+ 115   2         }
+ 116   1         /*增大幅值*/
+C51 COMPILER V9.60.7.0   MAIN                                                              11/20/2025 19:57:44 PAGE 3   
+
+ 117   1         if(key2 == 0)
+ 118   1         {
+ 119   2            delayms(5);  //按键消抖
+ 120   2          if(key2 == 0)   
+ 121   2          {
+ 122   3            Amp = Amp + 1.0f;
+ 123   3            if (Amp >= AMP_MAX)
+ 124   3               Amp = AMP_MAX;
+ 125   3          }
+ 126   2          while(!key2); //等待按键松开
+ 127   2         }
+ 128   1         /*减小幅值*/
+ 129   1         if(key3 == 0)
+ 130   1         {
+ 131   2            delayms(5);  //按键消抖
+ 132   2          if(key3 == 0)   
+ 133   2          {
+ 134   3            Amp = Amp - 1.0f;
+ 135   3            if (Amp <= AMP_MIN)
+ 136   3               Amp = AMP_MIN;
+ 137   3          }
+ 138   2          while(!key3); //等待按键松开
+ 139   2         }
+ 140   1          /*切换波形*/
+ 141   1         if(key4 == 0)
+ 142   1         {
+ 143   2             delayms(5);
+ 144   2             if (key4 == 0)
+ 145   2             {
+ 146   3                 wave_type++;
+ 147   3                 if (wave_type > 2)
+ 148   3                 {
+ 149   4                     wave_type = 0;
+ 150   4                 }
+ 151   3             }
+ 152   2              while(!key4);
+ 153   2         }
+ 154   1       
+ 155   1      } 
+ 156           
+ 157          /*KeyPad 扫描函数*/
+ 158          char keypad_scan() {
+ 159   1          char key = 0;
+ 160   1          unsigned char row, col;
+ 161   1        
+ 162   1          for (col = 0; col < 4; col++) {
+ 163   2          P2 = 0xff;
+ 164   2              P2 &= ~(0x10 << col); // P2 as column output 
+ 165   2              row = P2 & 0x0F;  //Read row state
+ 166   2      
+ 167   2              if (row != 0x0F) {
+ 168   3                  while ((P2 & 0x0F) != 0x0F); // Wait for key release
+ 169   3                  switch (col) {
+ 170   4                          case 0: // 第一列
+ 171   4                              if (row == 0x0E) key = '7';
+ 172   4                              else if (row == 0x0D) key = '4';
+ 173   4                              else if (row == 0x0B) key = '1';
+ 174   4                              else if (row == 0x07) key = 'n'; // ON/C key
+ 175   4                              break;
+ 176   4                          case 1: // 第二列
+ 177   4                              if (row == 0x0E) key = '8';
+ 178   4                              else if (row == 0x0D) key = '5';
+C51 COMPILER V9.60.7.0   MAIN                                                              11/20/2025 19:57:44 PAGE 4   
+
+ 179   4                              else if (row == 0x0B) key = '2';
+ 180   4                              else if (row == 0x07) key = '0';
+ 181   4                              break;
+ 182   4                          case 2: // 第三列
+ 183   4                              if (row == 0x0E) key = '9';
+ 184   4                              else if (row == 0x0D) key = '6';
+ 185   4                              if (row == 0x0B) key = '3';
+ 186   4                              else if (row == 0x07) key = '=';
+ 187   4                              break;
+ 188   4                case 3:
+ 189   4                  if (row == 0x0E) key = '/';
+ 190   4                              else if (row == 0x0D) key = '*';
+ 191   4                              if (row == 0x0B) key = '-';
+ 192   4                              else if (row == 0x07) key = '+';
+ 193   4                              break;
+ 194   4                          
+ 195   4                      }
+ 196   3                      return key; // 返回按键值
+ 197   3              }
+ 198   2          }
+ 199   1          return key; // 如果没有按键按下，则返回0
+ 200   1      }
+ 201          
+ 202          
+ 203          /*键盘按键处理函数*/
+ 204          void key_pro()
+ 205          {
+ 206   1        char key = 0;
+ 207   1        key = keypad_scan();
+ 208   1        switch(key)
+ 209   1        {
+ 210   2          case '+':
+ 211   2                  // 切换波形
+ 212   2            wave_type++;
+ 213   2                  if (wave_type > 2)
+ 214   2                  {
+ 215   3                      wave_type = 0;
+ 216   3                  }
+ 217   2            break;
+ 218   2              case '/':
+ 219   2            // 切换设置模式
+ 220   2            if(flag == 0)
+ 221   2              flag = 1;
+ 222   2            else
+ 223   2              flag = 0;
+ 224   2                   tem = 0;
+ 225   2            break;
+ 226   2              case 'n':
+ 227   2                  // 恢复默认值
+ 228   2                  Amp = AMP_DEFAULT;
+ 229   2                  cycle_T = CYCLE_DEFAULT;
+ 230   2                  wave_type = 0;
+ 231   2                  tem = 0;
+ 232   2                  val = 0;
+ 233   2                  timer = 0;
+ 234   2                  flag = 0;
+ 235   2                  equal_pressed = 0;
+ 236   2                  break;
+ 237   2          case '=':
+ 238   2                   equal_pressed = 1;
+ 239   2                   if(flag == 0) // 幅值
+ 240   2            {
+C51 COMPILER V9.60.7.0   MAIN                                                              11/20/2025 19:57:44 PAGE 5   
+
+ 241   3              if(tem != 0) {
+ 242   4                val = (float)tem;
+ 243   4                if(val > AMP_MAX) val = AMP_MAX;
+ 244   4                if(val < AMP_MIN) val = AMP_MIN;
+ 245   4                Amp = val;
+ 246   4              }
+ 247   3              
+ 248   3            }
+ 249   2            else if (flag == 1) // 周期
+ 250   2            {
+ 251   3              if(tem != 0){
+ 252   4                timer = (uint)tem;
+ 253   4                if (timer > CYCLE_MAX) timer = CYCLE_MAX;
+ 254   4                if (timer < CYCLE_MIN) timer = CYCLE_MIN;
+ 255   4                cycle_T = timer;
+ 256   4              }
+ 257   3                      
+ 258   3            }
+ 259   2                   tem = 0;
+ 260   2             break;
+ 261   2              // 数字输入
+ 262   2          case '0':
+ 263   2            if(tem<10000)
+ 264   2              tem = tem*10 + 0;
+ 265   2            break;
+ 266   2          case '1':
+ 267   2            if(tem<10000)
+ 268   2              tem = tem*10 + 1;
+ 269   2            break;
+ 270   2          case '2':
+ 271   2            if(tem<10000)
+ 272   2              tem = tem*10 + 2;
+ 273   2            break;
+ 274   2          case '3':
+ 275   2            if(tem<10000)
+ 276   2              tem = tem*10 + 3;
+ 277   2            break;
+ 278   2          case '4':
+ 279   2            if(tem<10000)
+ 280   2              tem = tem*10 + 4;
+ 281   2            break;
+ 282   2          case '5':
+ 283   2            if(tem<10000)
+ 284   2              tem = tem*10 + 5;
+ 285   2            break;
+ 286   2          case '6':
+ 287   2            if(tem<10000)
+ 288   2              tem = tem*10 + 6;
+ 289   2            break;
+ 290   2          case '7':
+ 291   2            if(tem<10000)
+ 292   2              tem = tem*10 + 7;
+ 293   2            break;
+ 294   2          case '8':
+ 295   2            if(tem<10000)
+ 296   2              tem = tem*10 + 8;
+ 297   2            break;
+ 298   2          case '9':
+ 299   2            if(tem<10000)
+ 300   2              tem = tem*10 + 9;
+ 301   2            break;
+ 302   2        }
+C51 COMPILER V9.60.7.0   MAIN                                                              11/20/2025 19:57:44 PAGE 6   
+
+ 303   1      }
+ 304           
+ 305          /**********************************
+ 306          正弦波发生函数
+ 307          ***********************************/
+ 308          void sine_wave()
+ 309          {
+ 310   1        float sinAngle = 0.0f;
+ 311   1       
+ 312   1        Angle ++;   //角度自加
+ 313   1        if (Angle >= 360)
+ 314   1          Angle = 0;  
+ 315   1        sinAngle = sin(((float)Angle * PI / 180.0f));   //求角度对应的正弦值  返回[-1,1] 
+ 316   1        sinAngle = sinAngle * Amp / AMP_MAX;     //按照幅值范围等比例放大缩小
+ 317   1        DA_DATA  = (int)(((sinAngle + 1.0f) / 2.0f) * 255.0f);
+ 318   1      }
+ 319          
+ 320          /**********************************
+ 321          三角波发生函数
+ 322          ***********************************/
+ 323          void triangle_wave()
+ 324          {
+ 325   1        float triangleVal = 0.0f;
+ 326   1        if(Angle < 180)
+ 327   1        {
+ 328   2            triangleVal = (float)Angle / 180.0f;
+ 329   2        }
+ 330   1        else
+ 331   1        {
+ 332   2          triangleVal = 1.0f - (float)(Angle - 180.0f) / 180.0f;
+ 333   2        }
+ 334   1        triangleVal = triangleVal * Amp / AMP_MAX;
+ 335   1          DA_DATA = (int)(triangleVal * 255.0f);
+ 336   1        Angle++;
+ 337   1          if (Angle >= 360)
+ 338   1            Angle = 0;
+ 339   1      }
+ 340          
+ 341          /**********************************
+ 342          锯齿波发生函数
+ 343          ***********************************/
+ 344          void sawtooth_wave()
+ 345          {
+ 346   1          float sawtoothVal = (float)Angle / 360.0f;
+ 347   1          sawtoothVal = sawtoothVal * Amp / AMP_MAX;
+ 348   1          DA_DATA = (int)(sawtoothVal * 255.0f);
+ 349   1          Angle++;
+ 350   1          if (Angle >= 360)
+ 351   1              Angle = 0;
+ 352   1      }
+ 353          /**********************************
+ 354          波形选择函数
+ 355          ***********************************/
+ 356          void wave()
+ 357          {
+ 358   1          switch (wave_type)
+ 359   1          {
+ 360   2          case 0:
+ 361   2              sine_wave();
+ 362   2              break;
+ 363   2          case 1:
+ 364   2              triangle_wave();
+C51 COMPILER V9.60.7.0   MAIN                                                              11/20/2025 19:57:44 PAGE 7   
+
+ 365   2              break;
+ 366   2          case 2:
+ 367   2              sawtooth_wave();
+ 368   2              break;
+ 369   2          default:
+ 370   2              break;
+ 371   2          }
+ 372   1      }
+ 373           
+ 374          void main()
+ 375          {  
+ 376   1         init(); //定时器初始化
+ 377   1         cycle_T = CYCLE_DEFAULT;  //初始化为默认正弦周期
+ 378   1         Amp = AMP_DEFAULT;       //初始化为默认幅值     
+ 379   1         da_init();    
+ 380   1         while(1)
+ 381   1         {  
+ 382   2           key_check();
+ 383   2           key_pro(); 
+ 384   2         }
+ 385   1      }
+ 386           
+ 387          
+ 388          
+ 389          void T0_time() interrupt 1
+ 390          {
+ 391   1        TH0 = (65536 - T)/256; //定时器0高8位  定时时间1ms
+ 392   1          TL0 = (65536 - T)%256; //定时器0低8位
+ 393   1        time ++;
+ 394   1        if (time > (cycle_T / T))   //0.1ms
+ 395   1        {
+ 396   2           time = 0;
+ 397   2           wave();    //波形发生函数
+ 398   2        } 
+ 399   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   1984    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =     20      12
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =      1    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

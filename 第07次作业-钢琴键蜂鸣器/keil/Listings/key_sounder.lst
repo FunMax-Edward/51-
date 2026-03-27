@@ -1,0 +1,175 @@
+C51 COMPILER V9.60.7.0   KEY_SOUNDER                                                       10/16/2025 21:29:17 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE KEY_SOUNDER
+OBJECT MODULE PLACED IN .\Objects\key_sounder.obj
+COMPILER INVOKED BY: C:\Program Files\Keilc51\C51\BIN\C51.EXE key_sounder.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND 
+                    -PRINT(.\Listings\key_sounder.lst) TABS(2) OBJECT(.\Objects\key_sounder.obj)
+
+line level    source
+
+   1          #include <reg51.h>
+   2          
+   3          sbit Sounder = P3^0;
+   4          sbit Key_P1_0 = P1^0;
+   5          sbit Key_P1_1 = P1^1;
+   6          sbit Key_P1_2 = P1^2;
+   7          sbit Key_P1_3 = P1^3;
+   8          sbit Key_P1_4 = P1^4;
+   9          sbit Key_P1_5 = P1^5;
+  10          sbit Key_P1_6 = P1^6;
+  11          
+  12          // 中音 Do, Re, Mi, Fa, Sol, La, Si 对应的定时器重载值 (12MHz晶振)
+  13          // 频率 f = 1 / (2 * (65536 - reload_value) * (12/12000000))
+  14          // reload_value = 65536 - 500000 / f
+  15          unsigned int FreqTable[] = {
+  16              63628, // Do (262Hz)
+  17              63836, // Re (294Hz)
+  18              64016, // Mi (330Hz)
+  19              64100, // Fa (349Hz)
+  20              64260, // Sol (392Hz)
+  21              64400, // La (440Hz)
+  22              64520  // Si (494Hz)
+  23          };
+  24          
+  25          volatile unsigned char reloadHi, reloadLo;
+  26          
+  27          void Timer0_Init();
+  28          void delay_ms(unsigned int ms);
+  29          
+  30          void main() {
+  31   1          Timer0_Init(); // 初始化定时器0
+  32   1          EA = 1;        // 开放总中断
+  33   1      
+  34   1          while (1) {
+  35   2              if (Key_P1_0 == 0) {
+  36   3                  delay_ms(10); // 消抖
+  37   3                  if (Key_P1_0 == 0) {
+  38   4                      TR0 = 0; // 先停止定时器，防止重载时出错
+  39   4                      reloadHi = FreqTable[0] >> 8;
+  40   4                      reloadLo = FreqTable[0] & 0xFF;
+  41   4                      TH0 = reloadHi;
+  42   4                      TL0 = reloadLo;
+  43   4                      TR0 = 1; // 启动定时器
+  44   4                      while(Key_P1_0 == 0); // 等待按键松开
+  45   4                      TR0 = 0; // 松开后关闭定时器
+  46   4                  }
+  47   3              } else if (Key_P1_1 == 0) {
+  48   3                  delay_ms(10);
+  49   3                  if (Key_P1_1 == 0) {
+  50   4                      TR0 = 0;
+  51   4                      reloadHi = FreqTable[1] >> 8;
+  52   4                      reloadLo = FreqTable[1] & 0xFF;
+  53   4                      TH0 = reloadHi;
+  54   4                      TL0 = reloadLo;
+C51 COMPILER V9.60.7.0   KEY_SOUNDER                                                       10/16/2025 21:29:17 PAGE 2   
+
+  55   4                      TR0 = 1;
+  56   4                      while(Key_P1_1 == 0);
+  57   4                      TR0 = 0;
+  58   4                  }
+  59   3              } else if (Key_P1_2 == 0) {
+  60   3                  delay_ms(10);
+  61   3                  if (Key_P1_2 == 0) {
+  62   4                      TR0 = 0;
+  63   4                      reloadHi = FreqTable[2] >> 8;
+  64   4                      reloadLo = FreqTable[2] & 0xFF;
+  65   4                      TH0 = reloadHi;
+  66   4                      TL0 = reloadLo;
+  67   4                      TR0 = 1;
+  68   4                      while(Key_P1_2 == 0);
+  69   4                      TR0 = 0;
+  70   4                  }
+  71   3              } else if (Key_P1_3 == 0) {
+  72   3                  delay_ms(10);
+  73   3                  if (Key_P1_3 == 0) {
+  74   4                      TR0 = 0;
+  75   4                      reloadHi = FreqTable[3] >> 8;
+  76   4                      reloadLo = FreqTable[3] & 0xFF;
+  77   4                      TH0 = reloadHi;
+  78   4                      TL0 = reloadLo;
+  79   4                      TR0 = 1;
+  80   4                      while(Key_P1_3 == 0);
+  81   4                      TR0 = 0;
+  82   4                  }
+  83   3              } else if (Key_P1_4 == 0) {
+  84   3                  delay_ms(10);
+  85   3                  if (Key_P1_4 == 0) {
+  86   4                      TR0 = 0;
+  87   4                      reloadHi = FreqTable[4] >> 8;
+  88   4                      reloadLo = FreqTable[4] & 0xFF;
+  89   4                      TH0 = reloadHi;
+  90   4                      TL0 = reloadLo;
+  91   4                      TR0 = 1;
+  92   4                      while(Key_P1_4 == 0);
+  93   4                      TR0 = 0;
+  94   4                  }
+  95   3              } else if (Key_P1_5 == 0) {
+  96   3                  delay_ms(10);
+  97   3                  if (Key_P1_5 == 0) {
+  98   4                      TR0 = 0;
+  99   4                      reloadHi = FreqTable[5] >> 8;
+ 100   4                      reloadLo = FreqTable[5] & 0xFF;
+ 101   4                      TH0 = reloadHi;
+ 102   4                      TL0 = reloadLo;
+ 103   4                      TR0 = 1;
+ 104   4                      while(Key_P1_5 == 0);
+ 105   4                      TR0 = 0;
+ 106   4                  }
+ 107   3              } else if (Key_P1_6 == 0) {
+ 108   3                  delay_ms(10);
+ 109   3                  if (Key_P1_6 == 0) {
+ 110   4                      TR0 = 0;
+ 111   4                      reloadHi = FreqTable[6] >> 8;
+ 112   4                      reloadLo = FreqTable[6] & 0xFF;
+ 113   4                      TH0 = reloadHi;
+ 114   4                      TL0 = reloadLo;
+ 115   4                      TR0 = 1;
+ 116   4                      while(Key_P1_6 == 0);
+C51 COMPILER V9.60.7.0   KEY_SOUNDER                                                       10/16/2025 21:29:17 PAGE 3   
+
+ 117   4                      TR0 = 0;
+ 118   4                  }
+ 119   3              } else {
+ 120   3                  TR0 = 0; // 确保没有按键按下时，定时器是关闭的
+ 121   3                  Sounder = 0; // 蜂鸣器不响
+ 122   3              }
+ 123   2          }
+ 124   1      }
+ 125          
+ 126          // 定时器0初始化
+ 127          void Timer0_Init() {
+ 128   1          TMOD &= 0xF0; // 清空T0控制位
+ 129   1          TMOD |= 0x01; // 设置T0为16位定时器模式
+ 130   1          ET0 = 1;      // 允许T0中断
+ 131   1          TR0 = 0;      // 先关闭定时器
+ 132   1      }
+ 133          
+ 134          // 定时器0中断服务程序
+ 135          void Timer0_ISR() interrupt 1 {
+ 136   1          TH0 = reloadHi;
+ 137   1          TL0 = reloadLo;
+ 138   1          Sounder = ~Sounder; // 翻转蜂鸣器IO口电平
+ 139   1      }
+ 140          
+ 141          // 简单的延时函数，用于按键消抖
+ 142          void delay_ms(unsigned int ms) {
+ 143   1          unsigned int i, j;
+ 144   1          for (i = 0; i < ms; i++) {
+ 145   2              for (j = 0; j < 120; j++);
+ 146   2          }
+ 147   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    319    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     16    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

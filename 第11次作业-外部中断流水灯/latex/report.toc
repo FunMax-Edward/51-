@@ -1,0 +1,10 @@
+\contentsline {section}{\numberline {1}实验目的}{2}{}%
+\contentsline {section}{\numberline {2}实验原理}{2}{}%
+\contentsline {subsection}{\numberline {2.1}电路原理}{2}{}%
+\contentsline {subsection}{\numberline {2.2}控制逻辑}{2}{}%
+\contentsline {section}{\numberline {3}实验器材与软件}{2}{}%
+\contentsline {section}{\numberline {4}实验步骤与设计}{2}{}%
+\contentsline {subsection}{\numberline {4.1}电路设计}{2}{}%
+\contentsline {subsection}{\numberline {4.2}程序设计}{3}{}%
+\contentsline {section}{\numberline {5}实验结果与仿真}{4}{}%
+\contentsline {section}{\numberline {6}实验总结}{5}{}%

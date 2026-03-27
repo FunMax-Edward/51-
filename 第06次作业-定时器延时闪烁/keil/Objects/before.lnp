@@ -1,0 +1,4 @@
+".\Objects\STARTUP.obj",
+".\Objects\before.obj" 
+TO ".\Objects\before" 
+PRINT(".\Listings\before.m51") RAMSIZE(256) 

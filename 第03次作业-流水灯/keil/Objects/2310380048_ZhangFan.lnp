@@ -1,0 +1,4 @@
+".\Objects\STARTUP.obj",
+".\Objects\main.obj" 
+TO ".\Objects\2310380048_ZhangFan" 
+PRINT(".\Listings\2310380048_ZhangFan.m51") RAMSIZE(256) 

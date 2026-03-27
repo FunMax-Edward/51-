@@ -1,0 +1,303 @@
+% !TeX program = pdflatex
+% 8051 单片机课程设计报告 — 多功能流水灯
+\documentclass[12pt,a4paper]{ctexart}
+
+% 基础包
+\usepackage{geometry}
+\geometry{a4paper,margin=2.5cm}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{datetime2}
+\usepackage{background}
+
+% 水印设置 - henan.png 作为背景水印
+\backgroundsetup{
+  scale=0.3,                  % 水印缩放比例（调小）
+  opacity=0.15,               % 水印透明度
+  angle=0,                    % 水印旋转角度
+  position=current page.center, % 水印位置（页面中央）
+  contents={\includegraphics{henan.png}}  % 水印内容为校徽
+}
+
+% 图片路径
+\graphicspath{{image/}}
+
+% 代码样式（汇编）
+\lstdefinelanguage{ASM51}{
+  morekeywords={MOV,INC,DEC,ADD,SUBB,ANL,ORL,XRL,CPL,CLR,SETB,JB,JNB,JBC,JZ,JNZ,CJNE,SJMP,AJMP,LJMP,ACALL,LCALL,RET,RETI,PUSH,POP,NOP,DJNZ},
+  sensitive=true,
+  morecomment=[l]{;},
+}
+\lstset{
+  language=ASM51,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray!70},
+  numbers=left,
+  numberstyle=\scriptsize\color{gray},
+  stepnumber=1,
+  numbersep=8pt,
+  showstringspaces=false,
+  frame=single,
+  framerule=0.5pt,
+  breaklines=true,
+  columns=fullflexible,
+  tabsize=4
+}
+
+% 页眉页脚
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{8051 多功能流水灯课程设计}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{15pt}
+
+% 封面信息（请在此处填写）
+\newcommand{\school}{}
+\newcommand{\major}{}
+\newcommand{\studentname}{}
+\newcommand{\studentid}{}
+\newcommand{\teacher}{高伟}
+\newcommand{\reportdate}{2025年9月16日}
+
+\begin{document}
+
+% 封面
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}  % 上方留白
+  {\Large 8051 单片机课程设计报告}\\[1.5em]
+  {\Huge\bfseries 多功能流水灯系统}\\[3em]
+  \vspace{2cm}  % 标题与信息间距
+  \begin{tabular}{c c}
+    \textbf{学院：} & \school \\
+    \textbf{专业：} & \major \\
+    \textbf{姓名：} & \studentname \\
+    \textbf{学号：} & \studentid \\
+    \textbf{指导老师：} & \teacher \\
+    \textbf{日期：} & \reportdate \\
+  \end{tabular}
+  \vfill
+\end{titlepage}
+
+% 目录
+{\hypersetup{hidelinks}
+\renewcommand{\contentsname}{目录}
+\tableofcontents}
+\newpage
+
+% 正文
+\section{摘要}
+本设计旨在通过 8051 单片机（AT80C51RD2）实现一个多功能、可交互的 LED 流水灯系统。系统通过三个独立按键对 9 个 LED 灯的工作状态进行控制，实现了流水灯的启动/暂停、模式切换以及特定模式下的方向改变等功能。系统包含三种模式：单灯左右流水、全体同步闪烁、两端向中间汇集。经仿真测试，系统功能稳定、按键响应灵敏，达到课程设计要求。
+
+\textbf{关键词：} 8051 单片机；流水灯；汇编语言；Keil；人机交互。
+
+\section{设计任务与要求}
+\subsection{设计任务}
+设计并制作一个基于 8051 单片机的多功能流水灯控制系统。
+
+\subsection{功能要求}
+\begin{itemize}
+  \item 硬件接口：按键接口 P1.0、P1.2、P1.4；LED 接口 P0.0、P0.3、P0.6、P2.0、P2.3、P2.6、P3.0、P3.3、P3.6。
+  \item 按键功能：P1.0 启动/暂停；P1.2 切换方向（仅模式0）；P1.4 切换模式（0/1/2）。
+  \item 流水灯模式：模式0 单灯左右移动；模式1 全部同步闪烁；模式2 两端向中间汇集。
+\end{itemize}
+
+\section{系统硬件设计}
+系统硬件包括 MCU 最小系统、按键输入模块和 LED 输出模块三部分。
+
+\subsection{主控 MCU 最小系统}
+选用 AT80C51RD2 作为核心控制器。最小系统包含 12MHz 晶振及 30pF 电容构成的时钟电路，以及由 10\,\textmu F 电容与 10k\,\(\Omega\) 电阻组成的上电复位电路。
+
+\subsection{按键输入模块}
+三个按键分别连接到 P1.0、P1.2、P1.4，引脚对地触发。利用 P1 口内部上拉，未按时为高电平，按下为低电平。程序通过查询电平并配合消抖实现稳健检测。
+
+\subsection{LED 输出模块}
+9 个 LED 分别连接到 P0、P2、P3 指定引脚：P0.0、P0.3、P0.6；P2.0、P2.3、P2.6；P3.0、P3.3、P3.6。每路串联 330\,\(\Omega\)~1k\,\(\Omega\) 限流电阻，负极接地。P0 为开漏输出，需外接上拉。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{1.png}
+  \caption{原理图与系统连接（初始状态）}
+  \label{fig:schematic}
+\end{figure}
+
+\section{系统软件设计}
+开发环境为 Keil C51，采用汇编语言。程序模块化设计，包括主循环、按键扫描、LED 驱动、模式处理与延时子程序。
+
+\subsection{程序总体流程}
+系统上电初始化后进入主循环：先扫描按键并更新状态标志（运行/暂停、模式、方向），若处于运行状态则按当前模式执行一次灯效刷新，再返回循环。如下为 Keil 编译器界面截图：
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{code.png}
+  \caption{Keil 代码编辑界面}
+\end{figure}
+
+\subsection{按键扫描与处理}
+按键扫描采用查询+软件消抖策略，使用状态缓存避免长按多次触发。P1.0 切换系统运行状态，P1.2 在模式0下切换方向，P1.4 循环切换模式并重置相关状态。
+
+\subsection{LED 驱动与索引映射}
+考虑 LED 分布在多个端口，代码提供按索引点灯的子程序以统一控制，内部完成端口与位掩码映射，提升复用性与可维护性。
+
+\subsection{模式处理模块}
+\paragraph{模式0：单个 LED 流水（对应图~\ref{fig:mode0})}
+以 \texttt{CURRENT\_POS} 表示当前点亮位置，根据 \texttt{FLOW\_DIRECTION} 左右移动并在边界反向。每步刷新前清屏，仅点亮一个 LED。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{2.png}
+  \caption{模式0：单灯左右流水效果}
+  \label{fig:mode0}
+\end{figure}
+
+\paragraph{模式1：全部 LED 同步闪烁（对应图~\ref{fig:mode1})}
+通过 \texttt{BLINK\_STATE} 在“全亮/全灭”之间切换，并在两次状态之间插入视觉延时，实现统一闪烁。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{3.png}
+  \caption{模式1：全体 LED 同步闪烁}
+  \label{fig:mode1}
+\end{figure}
+
+\paragraph{模式2：两端向中间汇集（对应图~\ref{fig:mode2})}
+引入步进变量 \texttt{GATHER\_STEP}（0--4）。每步同时点亮对称位置的两灯，直至在中间相遇后回到起点循环。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{4.png}
+  \caption{模式2：两端向中间汇集}
+  \label{fig:mode2}
+\end{figure}
+
+\subsection{延时模块}
+设置视觉延时与按键消抖延时两类子程序，通过嵌套循环实现可移植的软件延时。
+
+\section{仿真与调试}
+在 Keil C51 环境完成编译、链接与仿真。利用断点和寄存器/内存观察（如内部 RAM 0x20 起的状态变量）验证状态切换正确。通过 Peripherals→I/O-Ports 观察端口电平以核对模式输出，与图示效果一致。
+
+\section{总结与展望}
+本设计实现了多功能流水灯系统，巩固了对 8051 架构与指令系统的理解，实践了端口跨域驱动的抽象封装。改进方向包括：改用外部中断进行按键采样降低轮询占用、扩展灯效模式、引入 PWM 实现呼吸灯等。
+
+\section{实物演示视频}
+本章节提供项目从设计到实现的全过程演示视频。可点击下方封面图片或文字链接打开：
+
+\begin{figure}[H]
+  \centering
+  % 如果 vedio.png 存在，将其作为可点击的封面图
+  \href{https://www.bilibili.com/video/BV16Gp2zgEvm}{\includegraphics[width=0.9\textwidth]{vedio.png}}
+  \caption{课程作业 | 51单片机驱动流水灯（点击封面跳转 B 站视频）}
+  \label{fig:video-cover}
+\end{figure}
+
+\noindent 文字链接：\href{https://www.bilibili.com/video/BV16Gp2zgEvm}{课程作业 | 51单片机驱动流水灯}
+
+\appendix
+\section{附录：关键源代码片段}
+
+以下展示程序中的关键代码片段，包括主循环、按键扫描和模式处理函数。完整源码见 \texttt{main.a51} 文件。
+
+\subsection{主程序循环}
+
+\begin{lstlisting}[language=ASM51]
+MAIN_LOOP:
+        CALL    SCAN_KEYS
+        
+        MOV     A, SYSTEM_STATE
+        JZ      MAIN_LOOP
+        
+        MOV     A, CURRENT_MODE
+        JZ      MODE0_EXEC  ; 模式0
+        CJNE    A, #1, CHECK_MODE2
+        LJMP    MODE1_EXEC  ; 模式1
+        
+CHECK_MODE2:
+        CJNE    A, #2, MAIN_LOOP
+        LJMP    MODE2_EXEC  ; 模式2
+        
+MODE0_EXEC:
+        CALL    MODE0_SINGLE_LED
+        SJMP    DELAY_AND_LOOP
+        
+MODE1_EXEC:
+        CALL    MODE1_ALL_BLINK
+        SJMP    DELAY_AND_LOOP
+        
+MODE2_EXEC:
+        CALL    MODE2_GATHER
+        
+DELAY_AND_LOOP:
+        CALL    DELAY_500MS ; 延时500ms
+        SJMP    MAIN_LOOP
+\end{lstlisting}
+
+\subsection{按键扫描处理}
+
+\begin{lstlisting}[language=ASM51]
+SCAN_KEYS:
+        JB      P1.0, CHECK_KEY1_RELEASE
+        MOV     A, KEY_PREV_STATE1
+        JZ      CHECK_KEY_DIR
+        MOV     A, SYSTEM_STATE
+        XRL     A, #01H
+        MOV     SYSTEM_STATE, A
+        MOV     KEY_PREV_STATE1, #0
+        SJMP    CHECK_KEY_DIR
+
+CHECK_KEY1_RELEASE:
+        MOV     KEY_PREV_STATE1, #1
+
+CHECK_KEY_DIR:
+        MOV     A, CURRENT_MODE
+        JNZ     CHECK_KEY_MODE
+\end{lstlisting}
+
+\subsection{模式0：单个LED流水}
+
+\begin{lstlisting}[language=ASM51]
+MODE0_SINGLE_LED:
+        MOV     A, CURRENT_POS
+        CALL    LIGHT_LED
+        
+        MOV     A, FLOW_DIRECTION
+        JZ      FLOW_RIGHT
+        
+        MOV     A, CURRENT_POS
+        JZ      REVERSE_TO_RIGHT
+        DEC     A
+        MOV     CURRENT_POS, A
+        RET
+
+REVERSE_TO_RIGHT:
+        MOV     FLOW_DIRECTION, #0
+        MOV     A, #1
+        MOV     CURRENT_POS, A
+        RET
+
+FLOW_RIGHT:
+        MOV     A, CURRENT_POS
+        CJNE    A, #8, CONTINUE_RIGHT
+        MOV     FLOW_DIRECTION, #1
+        MOV     A, #7
+        MOV     CURRENT_POS, A
+        RET
+
+CONTINUE_RIGHT:
+        INC     A
+        MOV     CURRENT_POS, A
+        RET
+\end{lstlisting}
+
+\end{document}

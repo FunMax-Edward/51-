@@ -1,0 +1,170 @@
+\documentclass[a4paper,12pt]{ctexart}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{background}
+
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+
+% Background settings
+\backgroundsetup{
+  scale=1,
+  color=black,
+  opacity=0.2,
+  angle=0,
+  contents={\includegraphics[width=0.5\textwidth]{image/henan.png}}
+}
+
+% Code settings
+\lstset{
+    language=C,
+    basicstyle=\small\ttfamily,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny,
+    frame=single,
+    breaklines=true,
+    captionpos=b,
+    tabsize=4
+}
+
+% Header/Footer
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{单片机原理实验报告}
+\rhead{}
+\cfoot{\thepage}
+
+\begin{document}
+
+% Cover Page
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \includegraphics[width=0.4\textwidth]{image/henan.png} \\
+    \vspace{2cm}
+    {\Huge \bfseries 单片机原理实验报告} \\
+    \vspace{1cm}
+    {\Large \bfseries 实例10：单向可控硅灯光控制电路} \\
+    \vspace{4cm}
+    \begin{large}
+        \begin{tabular}{ll}
+            \textbf{学生姓名：} &  \\
+            \textbf{学号：} &  \\
+            \textbf{学院：} &  \\
+            \textbf{专业：} &  \\
+            \textbf{指导老师：} & 高伟 \\
+            \textbf{日期：} & \today \\
+        \end{tabular}
+    \end{large}
+    \vfill
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{实验目的}
+本实验旨在通过单片机控制单向可控硅，实现4个白炽灯在电压过零时刻由左向右循环点亮的功能。通过本实验，掌握外部中断的使用、过零检测电路的工作原理以及可控硅的触发控制方法。
+
+\section{实验原理}
+\subsection{电路原理}
+如图\ref{fig:circuit}所示，电路主要由单片机、过零检测电路、可控硅驱动电路及白炽灯负载组成。
+
+1. \textbf{过零检测}：图中R1和R2的取值需保证R2上的分压处于D5和74LS14的工作电压范围内，从而形成过零方波脉冲。该脉冲信号接入单片机的外部中断引脚（如INT0），用于触发中断。
+2. \textbf{可控硅驱动}：R6$\sim$R8与R14$\sim$R17的取值需保证Q1$\sim$Q4工作在晶体管开关状态，以提供足够的触发电流驱动可控硅。
+3. \textbf{闪烁频率}：白炽灯的闪烁效果受交流电压频率的影响很大，高于5Hz后便无法肉眼识别，为此本例将电源频率设置为5Hz以便观察。
+
+\subsection{控制逻辑}
+在中断函数中，对P1.0$\sim$P1.4口进行循环控制。
+\begin{itemize}
+    \item 先使可控硅过零触发导通（输出0值，白炽灯亮）。
+    \item 导通后延时20微秒便切断可控硅控制极电流（输出1值，白炽灯继续亮）。
+    \item 直到脉动直流电压降至0V后，可控硅自行关断，白炽灯灭。
+\end{itemize}
+
+\section{实验器材与软件}
+\begin{itemize}
+    \item 软件：Keil uVision (用于代码编写与编译), Proteus (用于电路仿真)
+    \item 硬件：PC机
+\end{itemize}
+
+\section{实验步骤与设计}
+
+\subsection{电路设计}
+使用Proteus软件绘制电路图。电路包含AT89C51单片机、74LS14反相器构成的过零检测电路、以及由三极管和可控硅组成的灯光驱动电路。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{image/1.png}
+    \caption{Proteus电路设计界面}
+    \label{fig:circuit}
+\end{figure}
+
+\subsection{程序设计}
+使用Keil编写C语言程序。程序主要利用外部中断0（INT0）来检测过零点，并在中断服务程序中控制P1口的输出状态，从而控制可控硅的导通。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{image/3.png}
+    \caption{Keil代码界面}
+    \label{fig:code_screen}
+\end{figure}
+
+核心代码如下：
+\begin{lstlisting}
+#include <reg51.h>
+
+unsigned char delay_par = 0x8;      // 闪灯次数初值
+unsigned char light_code = 0xf7;    // 闪灯位置初值
+
+void delay(void) {
+    unsigned char i = 5;
+    while(i--);                     // 可控硅触发维持时间
+}
+
+void main() {
+    TCON = 0x01;                    // 中断设置为下降沿触发
+    EA = 1;
+    EX0 = 1;                        // 开中断
+    while(1);
+}
+
+void INT0_srv(void) interrupt 0 {
+    P1 = light_code;                // 触发可控硅(闪灯开始)
+    delay();                        // 延时20us
+    P1 = 0xff;                      // 关断触发
+    delay_par--;                    // 执行闪灯次数
+    if(delay_par == 0) {            // 切换闪灯位置
+        switch(light_code) {
+            case 0xf7: light_code = 0xfb; break;
+            case 0xfb: light_code = 0xfd; break;
+            case 0xfd: light_code = 0xfe; break;
+            case 0xfe: light_code = 0xf7; break;
+            default: break;
+        }
+        delay_par = 0x8;            // 重置闪灯次数
+    }
+}
+\end{lstlisting}
+
+\section{实验结果与仿真}
+在Proteus中运行仿真，连接示波器观察波形。可以看到白炽灯按照预定的逻辑循环点亮，且示波器显示了过零脉冲和相应的控制信号。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{image/2.png}
+    \caption{Proteus仿真加示波器界面}
+    \label{fig:simulation}
+\end{figure}
+
+\section{实验总结}
+通过本次实验，成功实现了基于单向可控硅的灯光控制电路。
+1. 深入理解了可控硅的过零触发原理，即在交流电压过零点附近触发可控硅，可以减小对电网的干扰，并实现精确的相位控制。
+2. 掌握了利用单片机外部中断检测过零信号的方法。
+3. 熟练使用了Proteus进行电路仿真和Keil进行代码编写。
+实验过程中，通过调整延时参数和观察示波器波形，验证了控制逻辑的正确性。
+
+\end{document}

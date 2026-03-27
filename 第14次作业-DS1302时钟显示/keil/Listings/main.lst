@@ -1,0 +1,271 @@
+C51 COMPILER V9.60.7.0   MAIN                                                              12/18/2025 19:06:57 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: C:\Program Files\Keilc51\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.
+                    -\Listings\main.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include <reg51.h>
+   2          #include <intrins.h>
+   3          
+   4          #define uchar unsigned char
+   5          #define uint unsigned int
+   6          
+   7          // ????
+   8          sbit DS1302_SCLK = P3^6;
+   9          sbit DS1302_IO = P3^7;
+  10          sbit DS1302_RST = P3^5;
+  11          
+  12          sbit LM1602_EN = P2^2;
+  13          sbit LM1602_RW = P2^1;
+  14          sbit LM1602_RS = P2^0;
+  15          
+  16          sbit ACC_7 = ACC^7;
+  17          sbit ACC_0 = ACC^0;
+  18          
+  19          // ??????
+  20          uchar second, minute, hour, week, day, month, year;
+  21          uchar table[] = "0123456789";
+  22          uchar table1[] = "Time: ";
+  23          uchar table2[] = "Date: ";
+  24          
+  25          // ??????:?,?,?,?,?,?,? (BCD???)
+  26          // 设置初始时间: 秒, 分, 时, 日, 月, 星期, 年 (BCD码)
+  27          // 设置为: 2025年12月18日 19:05:00 星期四
+  28          uchar t1302[] = {0x00, 0x05, 0x19, 0x18, 0x12, 0x04, 0x25}; 
+  29          // 对应: 00秒, 05分, 19时, 18日, 12月, 星期4, 25年
+  30          // ?????? write_ds1302 ????????? t1302 ???
+  31          // ??? DS1302 ??:?,?,?,??,?,?,?
+  32          // ???????: //DS1302 ??: ?,?,?,??,?,?,? 
+  33          // ????? 0x14, 0x07... ??????????
+  34          
+  35          // ????
+  36          void delay(uint x) {
+  37   1          uint i;
+  38   1          for(i=x; i>0; i--);
+  39   1      }
+  40          
+  41          // --- DS1302 ???? ---
+  42          
+  43          // ?????? DS1302
+  44          void write_ds1302(uchar addr, uchar dat) {
+  45   1          uchar i;
+  46   1          DS1302_RST = 0;
+  47   1          _nop_(); // ????????nop,??????,??????????
+  48   1          DS1302_SCLK = 0;
+  49   1          DS1302_RST = 1;
+  50   1          
+  51   1          // ????
+  52   1          ACC = addr;
+  53   1          for(i=8; i>0; i--) {
+  54   2              DS1302_IO = ACC_0;
+C51 COMPILER V9.60.7.0   MAIN                                                              12/18/2025 19:06:57 PAGE 2   
+
+  55   2              DS1302_SCLK = 1;
+  56   2              DS1302_SCLK = 0;
+  57   2              ACC = ACC >> 1;
+  58   2          }
+  59   1          
+  60   1          // ????
+  61   1          ACC = dat;
+  62   1          for(i=8; i>0; i--) {
+  63   2              DS1302_IO = ACC_0;
+  64   2              DS1302_SCLK = 1;
+  65   2              DS1302_SCLK = 0;
+  66   2              ACC = ACC >> 1;
+  67   2          }
+  68   1          DS1302_RST = 0;
+  69   1      }
+  70          
+  71          // ? DS1302 ?????
+  72          uchar read_ds1302(uchar addr) {
+  73   1          uchar i;
+  74   1          DS1302_RST = 0;
+  75   1          DS1302_SCLK = 0;
+  76   1          DS1302_RST = 1;
+  77   1          
+  78   1          // ????
+  79   1          ACC = addr;
+  80   1          for(i=8; i>0; i--) {
+  81   2              DS1302_IO = ACC_0;
+  82   2              DS1302_SCLK = 1;
+  83   2              DS1302_SCLK = 0;
+  84   2              ACC = ACC >> 1;
+  85   2          }
+  86   1          
+  87   1          // ????
+  88   1          _nop_();
+  89   1          for(i=8; i>0; i--) {
+  90   2              ACC = ACC >> 1;
+  91   2              if(DS1302_IO) ACC_7 = 1; else ACC_7 = 0; // ????
+  92   2              DS1302_SCLK = 1;
+  93   2              DS1302_SCLK = 0; // ?????? ??????????
+  94   2          }
+  95   1          DS1302_RST = 0;
+  96   1          return ACC;
+  97   1      }
+  98          
+  99          // ??????
+ 100          void read_1302time() {
+ 101   1          second = read_ds1302(0x81);
+ 102   1          minute = read_ds1302(0x83);
+ 103   1          hour = read_ds1302(0x85);
+ 104   1          week = read_ds1302(0x8b); // ??:?????0x8b???? ????
+ 105   1          // ????: 
+ 106   1          // day = read_ds1302(0x87); // ?
+ 107   1          // month = read_ds1302(0x89); // ?
+ 108   1          // year = read_ds1302(0x8d); // ?
+ 109   1          // ??:??????????????????,?????Image 2???:
+ 110   1          
+ 111   1          // Image 2 ??????:
+ 112   1          // second = read_ds1302(0x81);
+ 113   1          // minute = read_ds1302(0x83);
+ 114   1          // hour = read_ds1302(0x85);
+ 115   1          // week = read_ds1302(0x8b); // ????????? week? ??? day? 
+ 116   1          // ?? 0x87??, 0x89??, 0x8B???, 0x8D??
+C51 COMPILER V9.60.7.0   MAIN                                                              12/18/2025 19:06:57 PAGE 3   
+
+ 117   1          // ????Image 2?????:
+ 118   1          // week = read_ds1302(0x8b);
+ 119   1          // month = read_ds1302(0x89);
+ 120   1          // day = read_ds1302(0x87); // ?????????,???DS1302???:
+ 121   1          // 0x81 sec, 0x83 min, 0x85 hr, 0x87 date(?), 0x89 month, 0x8B day(?), 0x8D year
+ 122   1          
+ 123   1          // ????????:
+ 124   1          second = read_ds1302(0x81);
+ 125   1          minute = read_ds1302(0x83);
+ 126   1          hour = read_ds1302(0x85);
+ 127   1          // week = read_ds1302(0x8b); // ?????? week
+ 128   1          month = read_ds1302(0x89);
+ 129   1          day = read_ds1302(0x87); // ??:?????????? day
+ 130   1          year = read_ds1302(0x8d);
+ 131   1      }
+ 132          
+ 133          // --- LCD1602 ???? ---
+ 134          
+ 135          // ???
+ 136          void write_1602com(uchar com) {
+ 137   1          LM1602_RS = 0;
+ 138   1          LM1602_RW = 0;
+ 139   1          LM1602_EN = 1;
+ 140   1          P0 = com; // ?????? P0
+ 141   1          delay(100);
+ 142   1          LM1602_EN = 0;
+ 143   1      }
+ 144          
+ 145          // ???
+ 146          void write_1602dat(uchar dat) {
+ 147   1          LM1602_RS = 1;
+ 148   1          LM1602_RW = 0;
+ 149   1          LM1602_EN = 1;
+ 150   1          P0 = dat;
+ 151   1          delay(100);
+ 152   1          LM1602_EN = 0; // ????????
+ 153   1      }
+ 154          
+ 155          // --- ????? ---
+ 156          
+ 157          void init_1302() {
+ 158   1          uchar i;
+ 159   1          write_ds1302(0x8e, 0x00); // ?????
+ 160   1          // ????????
+ 161   1          for(i=0; i<7; i++) {
+ 162   2              write_ds1302(0x80+2*i, t1302[i]); 
+ 163   2          }
+ 164   1          write_ds1302(0x8e, 0x80); // ?????
+ 165   1      }
+ 166          
+ 167          void init_1602() {
+ 168   1          write_1602com(0x38); // ??16*2??,5*7??
+ 169   1          write_1602com(0x0c); // ???,?????
+ 170   1          write_1602com(0x06); // ???1,????
+ 171   1      }
+ 172          
+ 173          // --- ???? ---
+ 174          
+ 175          void display1602(void) {
+ 176   1          uchar i;
+ 177   1          
+ 178   1          // ?1???:Time
+C51 COMPILER V9.60.7.0   MAIN                                                              12/18/2025 19:06:57 PAGE 4   
+
+ 179   1          write_1602com(0x80);
+ 180   1          for(i=0; i<6; i++) { // "Time: " ???6
+ 181   2              write_1602dat(table1[i]);
+ 182   2          }
+ 183   1          
+ 184   1          // ?????????
+ 185   1          write_1602dat(table[hour/16]);
+ 186   1          write_1602dat(table[hour%16]);
+ 187   1          write_1602dat(':');
+ 188   1          write_1602dat(table[minute/16]);
+ 189   1          write_1602dat(table[minute%16]);
+ 190   1          write_1602dat(':');
+ 191   1          write_1602dat(table[second/16]);
+ 192   1          write_1602dat(table[second%16]);
+ 193   1      
+ 194   1          // ?2???:Date
+ 195   1          write_1602com(0x80+0x40);
+ 196   1          for(i=0; i<6; i++) { // "Date: " ???6
+ 197   2              write_1602dat(table2[i]);
+ 198   2          }
+ 199   1          
+ 200   1          // ?????????
+ 201   1          // ??:??????????? (Image 4)
+ 202   1          write_1602dat(table[year/16]);
+ 203   1          write_1602dat(table[year%16]);
+ 204   1          write_1602dat('-');
+ 205   1          write_1602dat(table[month/16]);
+ 206   1          write_1602dat(table[month%16]);
+ 207   1          write_1602dat('-');
+ 208   1          write_1602dat(table[day/16]); // ??????? day
+ 209   1          write_1602dat(table[day%16]);
+ 210   1      }
+ 211          
+ 212          // 添加滚动显示星期的功能
+ 213          void display_week_scroll(void) {
+ 214   1          uchar i, j;
+ 215   1          uchar week_table[7][4] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+ 216   1      
+ 217   1          for (j = 0; j < 3; j++) { // 滚动显示3次
+ 218   2              write_1602com(0x80 + 0x4A); // 设置显示位置（第二行右侧）
+ 219   2              for (i = 0; i < 3; i++) {
+ 220   3                  write_1602dat(week_table[week][i]);
+ 221   3              }
+ 222   2              delay(50000); // 延迟一段时间，模拟滚动效果
+ 223   2              write_1602com(0x80 + 0x4A); // 清除显示位置
+ 224   2              for (i = 0; i < 3; i++) {
+ 225   3                  write_1602dat(' ');
+ 226   3              }
+ 227   2              delay(50000); // 延迟一段时间，清除后再显示
+ 228   2          }
+ 229   1      }
+ 230          
+ 231          int main(void) {
+ 232   1          init_1302();
+ 233   1          init_1602();
+ 234   1          while(1) {
+ 235   2              read_1302time();
+ 236   2              display1602();
+ 237   2              display_week_scroll(); // 调用滚动显示星期功能
+ 238   2          }
+ 239   1      }
+
+C51 COMPILER V9.60.7.0   MAIN                                                              12/18/2025 19:06:57 PAGE 5   
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    467    ----
+   CONSTANT SIZE    =     28    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     39      28
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

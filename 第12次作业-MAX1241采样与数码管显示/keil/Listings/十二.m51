@@ -1,0 +1,233 @@
+BL51 BANKED LINKER/LOCATER V6.22.4.0                                                    12/04/2025  19:20:40  PAGE 1
+
+
+BL51 BANKED LINKER/LOCATER V6.22.4.0, INVOKED BY:
+C:\PROGRAM FILES\KEILC51\C51\BIN\BL51.EXE .\Objects\STARTUP.obj, .\Objects\main.obj TO .\Objects\十二 PRINT (.\Listings\
+>> 十二.m51)
+
+
+MEMORY MODEL: SMALL
+
+
+INPUT MODULES INCLUDED:
+  .\Objects\STARTUP.obj (?C_STARTUP)
+  .\Objects\main.obj (MAIN)
+  C:\PROGRAM FILES\KEILC51\C51\LIB\C51S.LIB (?C?UIDIV)
+
+
+LINK MAP OF MODULE:  .\Objects\十二 (?C_STARTUP)
+
+
+            TYPE    BASE      LENGTH    RELOCATION   SEGMENT NAME
+            -----------------------------------------------------
+
+            * * * * * * *   D A T A   M E M O R Y   * * * * * * *
+            REG     0000H     0008H     ABSOLUTE     "REG BANK 0"
+            DATA    0008H     0002H     UNIT         _DATA_GROUP_
+            IDATA   000AH     0001H     UNIT         ?STACK
+
+            * * * * * * *   C O D E   M E M O R Y   * * * * * * *
+            CODE    0000H     0003H     ABSOLUTE     
+            CODE    0003H     0061H     UNIT         ?PR?_DISPLAY_VALUE?MAIN
+            CODE    0064H     0055H     UNIT         ?C?LIB_CODE
+            CODE    00B9H     0031H     UNIT         ?PR?READ_ADC?MAIN
+            CODE    00EAH     0023H     UNIT         ?PR?INIT_MAX7219?MAIN
+            CODE    010DH     0020H     UNIT         ?PR?MAIN?MAIN
+            CODE    012DH     0013H     UNIT         ?PR?_WRITE_BYTE?MAIN
+            CODE    0140H     000DH     UNIT         ?PR?_WRITE_MAX7219?MAIN
+            CODE    014DH     000CH     UNIT         ?C_C51STARTUP
+            CODE    0159H     0007H     UNIT         ?PR?DELAYSHORT?MAIN
+
+
+
+OVERLAY MAP OF MODULE:   .\Objects\十二 (?C_STARTUP)
+
+
+SEGMENT                           DATA_GROUP 
+  +--> CALLED SEGMENT           START    LENGTH
+-----------------------------------------------
+?C_C51STARTUP                   -----    -----
+  +--> ?PR?MAIN?MAIN
+
+?PR?MAIN?MAIN                   0008H    0002H
+  +--> ?PR?INIT_MAX7219?MAIN
+  +--> ?PR?READ_ADC?MAIN
+  +--> ?PR?_DISPLAY_VALUE?MAIN
+
+?PR?INIT_MAX7219?MAIN           -----    -----
+  +--> ?PR?_WRITE_MAX7219?MAIN
+
+?PR?_WRITE_MAX7219?MAIN         -----    -----
+  +--> ?PR?_WRITE_BYTE?MAIN
+BL51 BANKED LINKER/LOCATER V6.22.4.0                                                  12/04/2025  19:20:40  PAGE 2
+
+
+
+?PR?READ_ADC?MAIN               -----    -----
+  +--> ?PR?DELAYSHORT?MAIN
+
+?PR?_DISPLAY_VALUE?MAIN         -----    -----
+  +--> ?PR?_WRITE_MAX7219?MAIN
+
+
+
+SYMBOL TABLE OF MODULE:  .\Objects\十二 (?C_STARTUP)
+
+  VALUE           TYPE          NAME
+  ----------------------------------
+
+  -------         MODULE        ?C_STARTUP
+  C:014DH         SEGMENT       ?C_C51STARTUP
+  I:000AH         SEGMENT       ?STACK
+  C:0000H         PUBLIC        ?C_STARTUP
+  D:00E0H         SYMBOL        ACC
+  D:00F0H         SYMBOL        B
+  D:0083H         SYMBOL        DPH
+  D:0082H         SYMBOL        DPL
+  N:0000H         SYMBOL        IBPSTACK
+  N:0100H         SYMBOL        IBPSTACKTOP
+  N:0080H         SYMBOL        IDATALEN
+  C:0150H         SYMBOL        IDATALOOP
+  N:0000H         SYMBOL        PBPSTACK
+  N:0100H         SYMBOL        PBPSTACKTOP
+  N:0000H         SYMBOL        PDATALEN
+  N:0000H         SYMBOL        PDATASTART
+  N:0000H         SYMBOL        PPAGE
+  N:0000H         SYMBOL        PPAGEENABLE
+  D:00A0H         SYMBOL        PPAGE_SFR
+  D:0081H         SYMBOL        SP
+  C:014DH         SYMBOL        STARTUP1
+  N:0000H         SYMBOL        XBPSTACK
+  N:0000H         SYMBOL        XBPSTACKTOP
+  N:0000H         SYMBOL        XDATALEN
+  N:0000H         SYMBOL        XDATASTART
+  C:0000H         LINE#         126
+  C:014DH         LINE#         133
+  C:014FH         LINE#         134
+  C:0150H         LINE#         135
+  C:0151H         LINE#         136
+  C:0153H         LINE#         185
+  C:0156H         LINE#         196
+  -------         ENDMOD        ?C_STARTUP
+
+  -------         MODULE        MAIN
+  C:0000H         SYMBOL        _ICE_DUMMY_
+  D:0090H         PUBLIC        P1
+  D:00A0H         PUBLIC        P2
+  C:012DH         PUBLIC        _Write_Byte
+  C:0159H         PUBLIC        DelayShort
+  B:0090H.1       PUBLIC        AD_SCLK
+  B:00A0H.2       PUBLIC        MAX_CLK
+  B:00A0H.0       PUBLIC        MAX_DIN
+BL51 BANKED LINKER/LOCATER V6.22.4.0                                                  12/04/2025  19:20:40  PAGE 3
+
+
+  B:0090H.0       PUBLIC        AD_DOUT
+  C:010DH         PUBLIC        main
+  C:00B9H         PUBLIC        Read_ADC
+  C:0003H         PUBLIC        _Display_Value
+  B:0090H.2       PUBLIC        AD_LCS
+  B:00A0H.1       PUBLIC        MAX_CS
+  C:0140H         PUBLIC        _Write_Max7219
+  C:00EAH         PUBLIC        Init_Max7219
+  -------         PROC          MAIN
+  -------         DO            
+  D:0006H         SYMBOL        val
+  -------         DO            
+  D:0008H         SYMBOL        d
+  -------         ENDDO         
+  -------         ENDDO         
+  C:010DH         LINE#         31
+  C:010DH         LINE#         34
+  C:0110H         LINE#         36
+  C:0110H         LINE#         37
+  C:0113H         LINE#         38
+  C:0116H         LINE#         40
+  C:0116H         LINE#         42
+  -------         ENDPROC       MAIN
+  -------         PROC          _WRITE_BYTE
+  D:0007H         SYMBOL        byte
+  -------         DO            
+  D:0006H         SYMBOL        i
+  -------         ENDDO         
+  C:012DH         LINE#         50
+  C:012DH         LINE#         52
+  C:012FH         LINE#         53
+  C:0131H         LINE#         55
+  C:0135H         LINE#         56
+  C:0139H         LINE#         57
+  C:013BH         LINE#         58
+  C:013FH         LINE#         59
+  -------         ENDPROC       _WRITE_BYTE
+  -------         PROC          _WRITE_MAX7219
+  D:0007H         SYMBOL        address
+  D:0005H         SYMBOL        dat
+  C:0140H         LINE#         62
+  C:0140H         LINE#         63
+  C:0142H         LINE#         64
+  C:0145H         LINE#         65
+  C:014AH         LINE#         66
+  C:014CH         LINE#         67
+  -------         ENDPROC       _WRITE_MAX7219
+  -------         PROC          INIT_MAX7219
+  C:00EAH         LINE#         70
+  C:00EAH         LINE#         71
+  C:00F1H         LINE#         72
+  C:00F8H         LINE#         73
+  C:00FFH         LINE#         74
+  C:0106H         LINE#         75
+  -------         ENDPROC       INIT_MAX7219
+  -------         PROC          _DISPLAY_VALUE
+  D:0002H         SYMBOL        val
+BL51 BANKED LINKER/LOCATER V6.22.4.0                                                  12/04/2025  19:20:40  PAGE 4
+
+
+  C:0003H         LINE#         79
+  C:0007H         LINE#         84
+  C:0013H         LINE#         85
+  C:0022H         LINE#         88
+  C:002EH         LINE#         89
+  C:003DH         LINE#         92
+  C:0049H         LINE#         93
+  C:0058H         LINE#         96
+  -------         ENDPROC       _DISPLAY_VALUE
+  -------         PROC          DELAYSHORT
+  -------         DO            
+  D:0007H         SYMBOL        i
+  -------         ENDDO         
+  C:0159H         LINE#         101
+  C:0159H         LINE#         103
+  C:015FH         LINE#         104
+  -------         ENDPROC       DELAYSHORT
+  -------         PROC          READ_ADC
+  -------         DO            
+  D:0004H         SYMBOL        result
+  D:0003H         SYMBOL        i
+  -------         ENDDO         
+  C:00B9H         LINE#         106
+  C:00B9H         LINE#         107
+  C:00BCH         LINE#         108
+  C:00BDH         LINE#         110
+  C:00BFH         LINE#         114
+  C:00C2H         LINE#         116
+  C:00C4H         LINE#         117
+  C:00C6H         LINE#         118
+  C:00C9H         LINE#         119
+  C:00CBH         LINE#         121
+  C:00D2H         LINE#         122
+  C:00D8H         LINE#         123
+  C:00DCH         LINE#         125
+  C:00DEH         LINE#         126
+  C:00E1H         LINE#         127
+  C:00E3H         LINE#         128
+  C:00E5H         LINE#         130
+  C:00E9H         LINE#         131
+  -------         ENDPROC       READ_ADC
+  -------         ENDMOD        MAIN
+
+  -------         MODULE        ?C?UIDIV
+  C:0064H         PUBLIC        ?C?UIDIV
+  -------         ENDMOD        ?C?UIDIV
+
+Program Size: data=11.0 xdata=0 code=352
+LINK/LOCATE RUN COMPLETE.  0 WARNING(S),  0 ERROR(S)

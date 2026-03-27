@@ -1,0 +1,173 @@
+% !TEX program = xelatex
+\documentclass[12pt]{ctexart}
+
+% ----- Packages -----
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{amsmath,amssymb}
+% 水印
+\usepackage{background}
+
+% ----- Watermark (每页河南大学logo) -----
+\backgroundsetup{
+  scale=1,
+  angle=0,
+  opacity=0.18, % 透明度，可按需调整 0(全透明)~1(不透明)
+  contents={\includegraphics[width=0.45\paperwidth]{image/henan.png}}
+}
+
+% ----- Hyperref setup -----
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+% ----- Header & Footer -----
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{单片机原理实验报告}
+\lhead{河南大学}
+\cfoot{\thepage}
+
+% ----- Title format -----
+\titleformat{\section}{\bfseries\Large}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\bfseries\normalsize}{\thesubsection}{0.6em}{}
+
+% ----- Document -----
+\begin{document}
+
+% 封面
+\begin{titlepage}
+  \centering
+  \vspace*{1cm}
+  % 校徽
+  \includegraphics[width=0.25\textwidth]{image/henan.png}\\[0.8cm]
+  {\LARGE 河南大学 \\[0.2cm]}
+  {\Large 单片机原理 实验报告}\\[1.8cm]
+
+  % 题目
+  {\bfseries\fontsize{20pt}{24pt}\selectfont 8051 单片机——上/下限开关与数码管与蜂鸣器综合实验}\\[2.0cm]
+
+  \begin{tabular}{rl}
+    课程名称： & 单片机原理 \\
+    学\quad\quad 院： &  \\
+    学\quad\quad 号： &  \\
+    姓\quad\quad 名： &  \\
+    日\quad\quad 期： & \today \\
+  \end{tabular}
+
+  \vfill
+
+\end{titlepage}
+
+% 目录
+\tableofcontents
+\thispagestyle{empty}
+\newpage
+
+% 正文
+\setcounter{page}{1}
+
+\section{实验目的}
+\begin{itemize}[leftmargin=1.6em]
+  \item 掌握 8051 单片机与按键、数码管、蜂鸣器等常用外设的连接与控制方法。
+  \item 理解上限/下限开关的判定逻辑与去抖动处理思路。
+  \item 能在 Proteus 中完成原理图搭建与功能仿真，形成软硬件协同设计能力。
+\end{itemize}
+
+\section{实验原理与方案}
+本实验使用两枚按键分别模拟“上限开关”和“下限开关”，一位共阴/共阳 BCD 数码管用于显示边界值（0 或 9），并配置蜂鸣器在任意按键有效时鸣叫。核心逻辑：
+\begin{enumerate}[leftmargin=1.6em]
+  \item 按键输入：采用上拉/下拉电阻形成稳定电平，单片机读取引脚状态；可使用简单软去抖（短延时+再次采样）。
+  \item 数码管显示：将 0 与 9 的段码预置在查找表中，通过 I/O 口输出到段针脚；若为 BCD-7447 方案，则输出 BCD 码并由芯片译码。
+  \item 蜂鸣器：与单片机 I/O 连接。任一按键按下即输出有效电平驱动蜂鸣器鸣叫。
+\end{enumerate}
+
+\paragraph{逻辑判定} 若检测到上限开关有效，显示 9；若检测到下限开关有效，显示 0；当两者同时按下时，优先级可根据设计设定。本文采用“上限优先”。
+
+\section{硬件连接}
+以 8051 系列最小系统为基础搭建：
+\begin{itemize}[leftmargin=1.6em]
+  \item 两个按键分别连接至 P3.2、P3.3（示例），并通过电阻与 VCC/GND 构成稳定电平；
+  \item 一位数码管段选接至 P1.0--P1.7（或接 7447 BCD 驱动芯片的 A/B/C/D 输入）；
+  \item 蜂鸣器接至 P2.0（示例），串联限流电阻与三极管驱动（若为有源蜂鸣器可直接驱动，按需求而定）。
+\end{itemize}
+
+\section{软件设计}
+\subsection{流程概述}
+主循环周期性扫描按键，进行去抖后更新显示与蜂鸣器状态。示意流程如下：
+\begin{enumerate}[leftmargin=1.6em]
+  \item 读取按键 K\_UP、K\_DOWN；
+  \item 若 K\_UP 按下：显示 9，蜂鸣器鸣叫；
+  \item 否则若 K\_DOWN 按下：显示 0，蜂鸣器鸣叫；
+  \item 否则：保持蜂鸣器关闭，显示维持或熄灭（依设计，这里维持显示）。
+\end{enumerate}
+
+\subsection{关键实现要点}
+\begin{itemize}[leftmargin=1.6em]
+  \item 去抖延时：典型 \SI{10}{\milli\second}--\SI{20}{\milli\second} 延时后再次读取确认。
+  \item 段码表：0 与 9 的段码预置，便于快速输出。
+  \item I/O 方向：初始化时将数码管端口设为推挽输出，按键端口设为输入并开启上拉（视硬件）。
+\end{itemize}
+
+\section{Proteus 仿真}
+图~\ref{fig:sim1} 与图~\ref{fig:sim2} 为仿真截图，展示了按下不同开关时的显示与蜂鸣器状态。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\linewidth]{image/1.png}
+  \caption{Proteus 仿真——上限开关按下，显示 9，蜂鸣器鸣叫}
+  \label{fig:sim1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\linewidth]{image/2.png}
+  \caption{Proteus 仿真——下限开关按下，显示 0，蜂鸣器鸣叫}
+  \label{fig:sim2}
+\end{figure}
+
+\section{核心代码片段}
+为便于报告呈现，以下以图片形式展示关键代码逻辑（例如端口初始化、按键扫描与数码管段码输出等）。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\linewidth]{image/code.png}
+  \caption{主要程序代码（关键片段）}
+  \label{fig:code}
+\end{figure}
+
+\section{实验结果与分析}
+实测逻辑符合预期：
+\begin{itemize}[leftmargin=1.6em]
+  \item 按下上限开关时，数码管稳定显示 9，蜂鸣器同步鸣叫；
+  \item 按下下限开关时，数码管稳定显示 0，蜂鸣器同步鸣叫；
+  \item 未按键时，蜂鸣器静音，显示保持最近一次状态（或按设计熄灭）。
+\end{itemize}
+
+可能存在的改进空间：
+\begin{itemize}[leftmargin=1.6em]
+  \item 采用定时器中断进行稳定的按键扫描与去抖，降低主循环阻塞；
+  \item 若使用共阳/共阴数码管，需在段码定义上统一正/反逻辑；
+  \item 蜂鸣器可加入短促提示音或 PWM 以区分不同事件。
+\end{itemize}
+
+\section{思考与总结}
+本实验综合了按键输入、数码管显示与蜂鸣器控制三类外设，体现了 8051 最小系统设计的要点：电平稳定性、时序与去抖、显示译码与驱动能力。通过 Proteus 搭建与调试，更加熟悉了原理到实现的完整流程。若迁移至实物平台，需进一步关注按键硬件去抖、蜂鸣器驱动电流与电源纹波对显示的影响等工程问题。
+
+\vspace{1em}
+\noindent 以上内容与仿真图、代码片段共同构成实验过程与结果的完整呈现，可作为后续扩展（如多位数码管动态扫描、带中断的蜂鸣器提示等）的基础。
+
+\end{document}

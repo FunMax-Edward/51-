@@ -1,0 +1,66 @@
+C51 COMPILER V9.60.7.0   MAIN                                                              09/25/2025 20:24:23 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: C:\Program Files\Keilc51\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.
+                    -\Listings\main.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include <reg51.h>
+   2          
+   3          sbit KEY_UPPER = P1^0;
+   4          sbit KEY_LOWER = P1^2;
+   5          sbit BUZZER    = P2^4;
+   6          
+   7          // ???,?????
+   8          void delay_debounce(void) {
+   9   1          unsigned int i;
+  10   1          for (i = 0; i < 2000; i++);
+  11   1      }
+  12          
+  13          void main() {
+  14   1          // ???,?????
+  15   1          BUZZER = 1;
+  16   1      
+  17   1          while(1) { // ????,??????
+  18   2              
+  19   2              // --- ?????? ---
+  20   2              if (KEY_UPPER == 0) {
+  21   3                  delay_debounce(); // ??????????
+  22   3                  if (KEY_UPPER == 0) { // ????????
+  23   4                      BUZZER = 1;       // ?????
+  24   4                      P2 = (P2 & 0xF0) | 0x09; // ?? '9'
+  25   4                  }
+  26   3              }
+  27   2              
+  28   2              // --- ?????? ---
+  29   2              else if (KEY_LOWER == 0) {
+  30   3                  delay_debounce(); // ????
+  31   3                  if (KEY_LOWER == 0) { // ????????
+  32   4                      BUZZER = 1;       // ?????
+  33   4                      P2 = (P2 & 0xF0) | 0x00; // ?? '0'
+  34   4                  }
+  35   3              }
+  36   2              
+  37   2              // --- ?????????????? ---
+  38   2              else {
+  39   3                  BUZZER = 0; // ?????
+  40   3              }
+  41   2          }
+  42   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     58    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

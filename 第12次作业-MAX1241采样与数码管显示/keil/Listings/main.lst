@@ -1,0 +1,158 @@
+C51 COMPILER V9.60.7.0   MAIN                                                              12/04/2025 19:26:21 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: C:\Program Files\Keilc51\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.
+                    -\Listings\main.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include <REG51.H>
+   2          
+   3          // --- 硬件引脚定义 (保持不变) ---
+   4          sbit AD_LCS  = P1^2; // 片选
+   5          sbit AD_SCLK = P1^1; // 时钟
+   6          sbit AD_DOUT = P1^0; // 数据输出
+   7          
+   8          // --- 数码管段码表 (共阴极 0-9) ---
+   9          // 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+  10          unsigned char code SegmentMap[] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+  11          
+  12          // --- 全局变量 ---
+  13          unsigned char DisplayBuffer[4] = {0, 0, 0, 0}; // 显存数组，存放4个位要显示的数字
+  14          unsigned char ScanIndex = 0; // 当前扫描到第几位
+  15          
+  16          // --- 函数声明 ---
+  17          void Init_Timer0();
+  18          unsigned int Read_MAX1241();
+  19          void Update_Display_Buffer(unsigned int val);
+  20          void DelayShort();
+  21          
+  22          void main() {
+  23   1          unsigned int adc_value = 0;
+  24   1      
+  25   1          Init_Timer0(); // 开启定时器中断扫描
+  26   1          
+  27   1          // 开机先拉高片选，复位ADC接口
+  28   1          AD_LCS = 1;
+  29   1          AD_SCLK = 0;
+  30   1      
+  31   1          while (1) {
+  32   2              // 1. 读取 ADC 值 (范围 0 - 4095)
+  33   2              adc_value = Read_MAX1241();
+  34   2              
+  35   2              // 2. 将数值转换为数码管能显示的格式
+  36   2              Update_Display_Buffer(adc_value);
+  37   2              
+  38   2              // 3. 适当延时，不用读太快，人眼反应不过来
+  39   2              // 注意：这里的延时完全不会影响数码管显示，因为显示是在中断里跑的
+  40   2              {
+  41   3                  unsigned int i;
+  42   3                  for(i=0; i<20000; i++); 
+  43   3              }
+  44   2          }
+  45   1      }
+  46          
+  47          // --- 定时器0中断服务函数：负责数码管动态扫描 ---
+  48          // 每隔约 2ms 自动触发一次
+  49          void Timer0_ISR() interrupt 1 {
+  50   1          // 重装初值 (12MHz晶振下约2ms)
+  51   1          TH0 = (65536 - 2000) / 256;
+  52   1          TL0 = (65536 - 2000) % 256;
+  53   1      
+  54   1          // 1. 消隐 (防止上一位的鬼影)
+C51 COMPILER V9.60.7.0   MAIN                                                              12/04/2025 19:26:21 PAGE 2   
+
+  55   1          P2 = P2 | 0x0F; // 假设低4位控制位选，先全部置1关闭
+  56   1          P0 = 0x00;      // 段码清零
+  57   1      
+  58   1          // 2. 发送段码 (你要显示的数字)
+  59   1          P0 = SegmentMap[DisplayBuffer[ScanIndex]];
+  60   1      
+  61   1          // 3. 发送位选 (选择哪一位亮)
+  62   1          // 根据你的原代码：pos = 0xf7 (1111 0111) -> 第0位
+  63   1          // P2口低4位控制位选
+  64   1          switch(ScanIndex) {
+  65   2              case 0: P2 = (P2 & 0xF0) | 0x07; break; // 1111 0111 (最低位)
+  66   2              case 1: P2 = (P2 & 0xF0) | 0x0B; break; // 1111 1011
+  67   2              case 2: P2 = (P2 & 0xF0) | 0x0D; break; // 1111 1101
+  68   2              case 3: P2 = (P2 & 0xF0) | 0x0E; break; // 1111 1110 (最高位)
+  69   2          }
+  70   1      
+  71   1          // 4. 索引滚动
+  72   1          ScanIndex++;
+  73   1          if (ScanIndex >= 4) {
+  74   2              ScanIndex = 0;
+  75   2          }
+  76   1      }
+  77          
+  78          // --- 数据处理函数 ---
+  79          void Update_Display_Buffer(unsigned int val) {
+  80   1          // 限制最大显示 4095 (12位ADC极限)
+  81   1          if (val > 4095) val = 4095;
+  82   1      
+  83   1          // 分离千、百、十、个位
+  84   1          // 注意：ScanIndex 0 对应最右边还是最左边取决于你的硬件
+  85   1          // 假设 Buffer[0] 是最右边(个位)
+  86   1          DisplayBuffer[0] = val % 10;
+  87   1          DisplayBuffer[1] = (val / 10) % 10;
+  88   1          DisplayBuffer[2] = (val / 100) % 10;
+  89   1          DisplayBuffer[3] = (val / 1000) % 10;
+  90   1      }
+  91          
+  92          // --- MAX1241 驱动函数 ---
+  93          unsigned int Read_MAX1241() {
+  94   1          unsigned int result = 0;
+  95   1          unsigned char i;
+  96   1      
+  97   1          // 1. 启动转换
+  98   1          AD_LCS = 0; 
+  99   1          
+ 100   1          // 2. 等待转换完成 
+ 101   1          // MAX1241转换结束时，DOUT会被拉高 (Wait for high)
+ 102   1          // 加一个简单的超时防止死机
+ 103   1          i = 0;
+ 104   1          while (AD_DOUT == 0) {
+ 105   2              i++;
+ 106   2              if(i > 200) break; // 超时跳出
+ 107   2          }
+ 108   1      
+ 109   1          // 3. 读取 12 位数据
+ 110   1          for (i = 0; i < 12; i++) {
+ 111   2              AD_SCLK = 1; 
+ 112   2              DelayShort(); 
+ 113   2              AD_SCLK = 0;
+ 114   2              
+ 115   2              result <<= 1; // 先移位
+ 116   2              if (AD_DOUT) {
+C51 COMPILER V9.60.7.0   MAIN                                                              12/04/2025 19:26:21 PAGE 3   
+
+ 117   3                  result |= 0x01; // 再读入
+ 118   3              }
+ 119   2          }
+ 120   1      
+ 121   1          // 4. 结束读取
+ 122   1          AD_LCS = 1;
+ 123   1          return result;
+ 124   1      }
+ 125          
+ 126          // --- 初始化定时器0 ---
+ 127          void Init_Timer0() {
+ 128   1          TMOD &= 0xF0; // 清除T0模式
+ 129   1          TMOD |= 0x01; // 设置T0为模式1 (16位定时器)
+ 130   1          TH0 = (65536 - 2000) / 256; // 设置初值
+ 131   1          TL0 = (65536 - 2000) % 256;
+ 132   1          ET0 = 1; // 开启定时器0中断
+ 133   1          EA  = 1; // 开启总中断
+ 134   1          TR0 = 1; // 启动定时器
+ 135   1      }
+ 136          
+ 137          // --- 短延时 ---
+ 138          void DelayShort() {
+ 139   1          _nop_(); _nop_(); // 需要包含 intrins.h，或者直接空循环
+*** WARNING C206 IN LINE 139 OF main.c: '_nop_': missing function-prototype
+*** ERROR C264 IN LINE 139 OF main.c: intrinsic '_nop_': declaration/activation error
+ 140   1      }
+
+C51 COMPILATION COMPLETE.  1 WARNING(S),  1 ERROR(S)

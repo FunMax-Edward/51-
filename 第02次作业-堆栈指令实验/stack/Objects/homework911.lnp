@@ -1,0 +1,3 @@
+".\Objects\main.obj" 
+TO ".\Objects\homework911" 
+PRINT(".\Listings\homework911.m51")
